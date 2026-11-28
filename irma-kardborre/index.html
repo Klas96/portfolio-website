@@ -197,11 +197,19 @@
       q1: {
         kind: "q",
         kicker: "Hej Irma",
-        text: "Har din kalender plats för något glittrigt när julen just packats ner?",
+        text: "Kan du hänga med på lördag och söndag, 5–6 december 2026?",
         lead: "En fråga i taget. Svaren väljer presenten.",
         choices: [
+          { label: "Ja", next: "G" },
+          { label: "Nej", next: "q8" }
+        ]
+      },
+      q8: {
+        kind: "q",
+        text: "Har din kalender plats för något glittrigt när julen just packats ner?",
+        choices: [
           { label: "Ja", next: "q2" },
-          { label: "Nej", next: "q5" }
+          { label: "Nej", next: "F" }
         ]
       },
       q2: {
@@ -209,7 +217,7 @@
         text: "Kan Malte också hänga med på äventyr den kvällen?",
         choices: [
           { label: "Ja", next: "q3" },
-          { label: "Nej", next: "q7" }
+          { label: "Nej", next: "F" }
         ]
       },
       q3: {
@@ -217,23 +225,7 @@
         text: "Får du och Malte spritt i benen när musiken drar igång?",
         choices: [
           { label: "Ja", next: "A" },
-          { label: "Nej", next: "q7" }
-        ]
-      },
-      q5: {
-        kind: "q",
-        text: "En kväll i soffan eller en kväll ute i stan?",
-        choices: [
-          { label: "I soffan", next: "G" },
-          { label: "Ute i stan", next: "q7" }
-        ]
-      },
-      q7: {
-        kind: "q",
-        text: "Sammet, kristallkronor och arior – något för dig, eller ger det dig gåshud på fel sätt?",
-        choices: [
-          { label: "Ja, mer sånt!", next: "F" },
-          { label: "Gåshud på fel sätt", next: "G" }
+          { label: "Nej", next: "F" }
         ]
       }
     };
@@ -410,7 +402,7 @@
       heading.focus({ preventScroll: true });
     }
 
-    show("G");
+    show("q1");
   </script>
 </body>
 </html>
