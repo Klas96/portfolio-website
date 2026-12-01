@@ -148,9 +148,11 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(html.includes('djuralfabet.es'), false);
 });
 
-test('checkout stays closed without a Stripe key', async function () {
-  const previous = process.env.STRIPE_SECRET_KEY;
-  delete process.env.STRIPE_SECRET_KEY;
+test('checkout stays closed without the test key and ignores the live key', async function () {
+  const previousLive = process.env.STRIPE_SECRET_KEY;
+  const previousTest = process.env.STRIPE_SECRET_KEY_TEST;
+  process.env.STRIPE_SECRET_KEY = 'sk_live_should_not_be_used';
+  delete process.env.STRIPE_SECRET_KEY_TEST;
   const handler = require('../api/checkout');
   const res = mock();
   await handler({ method: 'GET', headers: {} }, res);
@@ -158,20 +160,48 @@ test('checkout stays closed without a Stripe key', async function () {
   assert.equal(res.body.open, false);
   assert.equal(res.body.message, 'Kassan öppnar snart');
 
+  process.env.STRIPE_SECRET_KEY_TEST = 'sk_live_also_closed';
+  const liveInTestName = mock();
+  await handler({ method: 'GET', headers: {} }, liveInTestName);
+  assert.equal(liveInTestName.body.open, false);
+
   const post = mock();
   await handler({ method: 'POST', headers: {}, body: { letters: [{ letter: 'A', qty: 3 }], region: 'sweden', fullSet: false, names: [] } }, post);
   assert.equal(post.statusCode, 503);
   assert.equal(post.body.message, 'Kassan öppnar snart');
-  if (previous) process.env.STRIPE_SECRET_KEY = previous;
+
+  process.env.STRIPE_SECRET_KEY_TEST = 'sk_test_123';
+  const open = mock();
+  await handler({ method: 'GET', headers: {} }, open);
+  assert.equal(open.statusCode, 200);
+  assert.equal(open.body.open, true);
+  assert.equal(open.body.mode, 'test');
+
+  if (previousLive) process.env.STRIPE_SECRET_KEY = previousLive;
+  else delete process.env.STRIPE_SECRET_KEY;
+  if (previousTest) process.env.STRIPE_SECRET_KEY_TEST = previousTest;
+  else delete process.env.STRIPE_SECRET_KEY_TEST;
 });
 
 test('webhook rejects a bad signature and accepts a pending event', async function () {
   const Stripe = require('stripe');
   const stripe = new Stripe('sk_test_123');
   const secret = 'whsec_test_secret';
-  process.env.STRIPE_SECRET_KEY = 'sk_test_123';
+  const previousLive = process.env.STRIPE_SECRET_KEY;
+  const previousWebhook = process.env.STRIPE_WEBHOOK_SECRET;
+  const previousTest = process.env.STRIPE_SECRET_KEY_TEST;
+  const previousTestWebhook = process.env.STRIPE_WEBHOOK_SECRET_TEST;
+  process.env.STRIPE_SECRET_KEY = 'sk_live_should_not_be_used';
   process.env.STRIPE_WEBHOOK_SECRET = secret;
+  delete process.env.STRIPE_SECRET_KEY_TEST;
+  delete process.env.STRIPE_WEBHOOK_SECRET_TEST;
   const handler = require('../api/webhook');
+  const closed = mock();
+  await handler({ method: 'POST', headers: {}, rawBody: Buffer.from('{}') }, closed);
+  assert.equal(closed.statusCode, 503);
+
+  process.env.STRIPE_SECRET_KEY_TEST = 'sk_test_123';
+  process.env.STRIPE_WEBHOOK_SECRET_TEST = secret;
 
   const bad = mock();
   await handler({
@@ -195,8 +225,14 @@ test('webhook rejects a bad signature and accepts a pending event', async functi
   }, ok);
   assert.equal(ok.statusCode, 200);
   assert.equal(ok.body.pending, true);
-  delete process.env.STRIPE_SECRET_KEY;
-  delete process.env.STRIPE_WEBHOOK_SECRET;
+  if (previousLive) process.env.STRIPE_SECRET_KEY = previousLive;
+  else delete process.env.STRIPE_SECRET_KEY;
+  if (previousWebhook) process.env.STRIPE_WEBHOOK_SECRET = previousWebhook;
+  else delete process.env.STRIPE_WEBHOOK_SECRET;
+  if (previousTest) process.env.STRIPE_SECRET_KEY_TEST = previousTest;
+  else delete process.env.STRIPE_SECRET_KEY_TEST;
+  if (previousTestWebhook) process.env.STRIPE_WEBHOOK_SECRET_TEST = previousTestWebhook;
+  else delete process.env.STRIPE_WEBHOOK_SECRET_TEST;
 });
 
 function mock() {

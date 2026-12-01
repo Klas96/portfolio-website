@@ -2,13 +2,15 @@ const { buildOrder, publicOrigin } = require('../js/shop-logic');
 const config = require('../shop.config.json');
 const catalog = require('../letters.json');
 
+function testKey() {
+  const key = process.env.STRIPE_SECRET_KEY_TEST || '';
+  return key.startsWith('sk_test_') ? key : '';
+}
+
 function checkoutStatus() {
-  const key = process.env.STRIPE_SECRET_KEY || '';
+  const key = testKey();
   if (!key) return { ok: true, open: false, message: 'Kassan öppnar snart' };
-  let mode = 'unknown';
-  if (key.startsWith('sk_test_')) mode = 'test';
-  else if (key.startsWith('sk_live_')) mode = 'live';
-  return { ok: true, open: true, mode: mode, message: null };
+  return { ok: true, open: true, mode: 'test', message: null };
 }
 
 function requestOrigin(req) {
@@ -56,7 +58,7 @@ async function handler(req, res) {
     }
 
     const Stripe = require('stripe');
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const stripe = new Stripe(testKey());
     const origin = requestOrigin(req);
     const countries = order.region === 'sweden'
       ? config.shipping.swedenCountries
