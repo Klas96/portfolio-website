@@ -1,16 +1,21 @@
 #!/usr/bin/env node
-// Rebuild letters.json from images/letters. Replace a PNG by keeping the filename
-// NN_Letter_animal.png. Run: node scripts/sync-letters.js
+// Rebuild letters.json from images/letters.
+// Designer files are A.png–Ö.png. Older files may be NN_Letter_animal.png.
+// Run: node scripts/sync-letters.js
 const fs = require('fs');
 const path = require('path');
+const Shop = require('../js/shop-logic');
 
 const root = path.join(__dirname, '..');
 const dir = path.join(root, 'images', 'letters');
 const out = path.join(root, 'letters.json');
 
-// 22_V.png has no animal in the filename. The picture is a whale.
-const animalIfMissing = {
-  '22_V.png': 'val'
+const animals = {
+  A: 'anka', B: 'björn', C: 'chinchilla', D: 'delfin', E: 'elefant', F: 'fisk',
+  G: 'giraff', H: 'häst', I: 'igelkott', J: 'jaguar', K: 'katt', L: 'lejon',
+  M: 'mus', N: 'nyckelpiga', O: 'orm', P: 'pingvin', Q: 'quokka', R: 'räv',
+  S: 'säl', T: 'tiger', U: 'uggla', V: 'val', W: 'wallaby', X: 'xenopus',
+  Y: 'yorkshireterrier', Z: 'zebra', 'Å': 'åsna', 'Ä': 'älg', 'Ö': 'örn'
 };
 
 const files = fs.readdirSync(dir).filter(function (file) {
@@ -19,17 +24,19 @@ const files = fs.readdirSync(dir).filter(function (file) {
 
 const letters = [];
 files.forEach(function (file) {
-  const match = file.match(/^(\d+)_([A-Za-zÅÄÖåäö])(?:_([^.]+))?\.png$/);
-  if (!match) {
+  const simple = file.match(/^([A-Za-zÅÄÖåäö])\.png$/);
+  const numbered = file.match(/^(\d+)_([A-Za-zÅÄÖåäö])(?:_([^.]+))?\.png$/);
+  if (!simple && !numbered) {
     console.error('Okänt filnamn:', file);
     process.exitCode = 1;
     return;
   }
-  const letter = match[2].toLocaleUpperCase('sv-SE');
+  const letter = (simple ? simple[1] : numbered[2]).toLocaleUpperCase('sv-SE');
+  const order = simple ? Shop.ALPHABET.indexOf(letter) + 1 : Number(numbered[1]);
   letters.push({
-    order: Number(match[1]),
+    order: order,
     letter: letter,
-    animal: match[3] || animalIfMissing[file] || '',
+    animal: (numbered && numbered[3]) || animals[letter] || '',
     file: file
   });
 });

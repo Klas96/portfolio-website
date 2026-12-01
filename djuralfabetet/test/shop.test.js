@@ -132,7 +132,7 @@ test('catalog has all 29 letters including Å Ä Ö and V val', function () {
   });
   const v = catalog.find(function (item) { return item.letter === 'V'; });
   assert.equal(v.animal, 'val');
-  assert.equal(v.file, '22_V.png');
+  assert.equal(v.file, 'V.png');
   assert.equal(catalog.find(function (item) { return item.letter === 'Å'; }).animal, 'åsna');
   assert.equal(catalog.find(function (item) { return item.letter === 'Ä'; }).animal, 'älg');
   assert.equal(catalog.find(function (item) { return item.letter === 'Ö'; }).animal, 'örn');
