@@ -1,4 +1,18 @@
 (async function () {
+  document.querySelectorAll('[data-photo]').forEach(function (slot) {
+    const path = slot.getAttribute('data-photo');
+    const photo = slot.querySelector('.slot-photo');
+    const standIn = slot.querySelector('.slot-letters');
+    if (!path || !photo || !standIn) return;
+    const probe = new Image();
+    probe.onload = function () {
+      photo.src = path;
+      photo.hidden = false;
+      standIn.hidden = true;
+    };
+    probe.src = path;
+  });
+
   let config;
   try {
     config = await fetch('/shop.config.json').then(function (response) { return response.json(); });
