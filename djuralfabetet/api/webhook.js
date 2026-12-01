@@ -33,18 +33,20 @@ async function handler(req, res) {
     res.status(405).json({ ok: false, message: 'Metod stöds inte.' });
     return;
   }
-  if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
+  const key = process.env.STRIPE_SECRET_KEY_TEST || '';
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET_TEST || '';
+  if (!key.startsWith('sk_test_') || !webhookSecret) {
     res.status(503).json({ ok: false, message: 'Webhook är inte konfigurerad.' });
     return;
   }
 
   const Stripe = require('stripe');
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const stripe = new Stripe(key);
   const signature = req.headers['stripe-signature'] || (req.headers.get && req.headers.get('stripe-signature'));
   let event;
   try {
     const payload = await rawBody(req);
-    event = stripe.webhooks.constructEvent(payload, signature, process.env.STRIPE_WEBHOOK_SECRET);
+    event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
   } catch (err) {
     console.error('WEBHOOK_SIGNATURE', err.message);
     res.status(400).json({ ok: false, message: 'Webhook-signaturen stämmer inte.' });

@@ -3,7 +3,8 @@ async function handler(req, res) {
     res.status(405).json({ ok: false, message: 'Metod stöds inte.' });
     return;
   }
-  if (!process.env.STRIPE_SECRET_KEY) {
+  const key = process.env.STRIPE_SECRET_KEY_TEST || '';
+  if (!key.startsWith('sk_test_')) {
     res.status(503).json({ ok: false, code: 'checkout_closed', message: 'Kassan öppnar snart' });
     return;
   }
@@ -17,7 +18,7 @@ async function handler(req, res) {
 
   try {
     const Stripe = require('stripe');
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const stripe = new Stripe(key);
     const session = await stripe.checkout.sessions.retrieve(id);
     res.status(200).json({
       ok: true,
