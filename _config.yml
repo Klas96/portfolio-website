@@ -8,3 +8,5 @@ exclude:
   - podcast/show.json
   - podcast/episodes.json
   - tests/
+  # Shop is served from its own host, not from the portfolio Pages site.
+  - djuralfabetet/

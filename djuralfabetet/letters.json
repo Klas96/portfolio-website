@@ -1,0 +1,178 @@
+{
+  "letters": [
+    {
+      "order": 1,
+      "letter": "A",
+      "animal": "anka",
+      "file": "01_A_anka.png"
+    },
+    {
+      "order": 2,
+      "letter": "B",
+      "animal": "björn",
+      "file": "02_B_björn.png"
+    },
+    {
+      "order": 3,
+      "letter": "C",
+      "animal": "chinchilla",
+      "file": "03_C_chinchilla.png"
+    },
+    {
+      "order": 4,
+      "letter": "D",
+      "animal": "delfin",
+      "file": "04_D_delfin.png"
+    },
+    {
+      "order": 5,
+      "letter": "E",
+      "animal": "elefant",
+      "file": "05_E_elefant.png"
+    },
+    {
+      "order": 6,
+      "letter": "F",
+      "animal": "fisk",
+      "file": "06_F_fisk.png"
+    },
+    {
+      "order": 7,
+      "letter": "G",
+      "animal": "giraff",
+      "file": "07_G_giraff.png"
+    },
+    {
+      "order": 8,
+      "letter": "H",
+      "animal": "häst",
+      "file": "08_H_häst.png"
+    },
+    {
+      "order": 9,
+      "letter": "I",
+      "animal": "igelkott",
+      "file": "09_I_igelkott.png"
+    },
+    {
+      "order": 10,
+      "letter": "J",
+      "animal": "jaguar",
+      "file": "10_J_jaguar.png"
+    },
+    {
+      "order": 11,
+      "letter": "K",
+      "animal": "katt",
+      "file": "11_K_katt.png"
+    },
+    {
+      "order": 12,
+      "letter": "L",
+      "animal": "lejon",
+      "file": "12_L_lejon.png"
+    },
+    {
+      "order": 13,
+      "letter": "M",
+      "animal": "mus",
+      "file": "13_M_mus.png"
+    },
+    {
+      "order": 14,
+      "letter": "N",
+      "animal": "nyckelpiga",
+      "file": "14_N_nyckelpiga.png"
+    },
+    {
+      "order": 15,
+      "letter": "O",
+      "animal": "orm",
+      "file": "15_O_orm.png"
+    },
+    {
+      "order": 16,
+      "letter": "P",
+      "animal": "pingvin",
+      "file": "16_P_pingvin.png"
+    },
+    {
+      "order": 17,
+      "letter": "Q",
+      "animal": "quokka",
+      "file": "17_Q_quokka.png"
+    },
+    {
+      "order": 18,
+      "letter": "R",
+      "animal": "räv",
+      "file": "18_R_räv.png"
+    },
+    {
+      "order": 19,
+      "letter": "S",
+      "animal": "säl",
+      "file": "19_S_säl.png"
+    },
+    {
+      "order": 20,
+      "letter": "T",
+      "animal": "tiger",
+      "file": "20_T_tiger.png"
+    },
+    {
+      "order": 21,
+      "letter": "U",
+      "animal": "uggla",
+      "file": "21_U_uggla.png"
+    },
+    {
+      "order": 22,
+      "letter": "V",
+      "animal": "val",
+      "file": "22_V.png"
+    },
+    {
+      "order": 23,
+      "letter": "W",
+      "animal": "wallaby",
+      "file": "23_W_wallaby.png"
+    },
+    {
+      "order": 24,
+      "letter": "X",
+      "animal": "xenopus",
+      "file": "24_X_xenopus.png"
+    },
+    {
+      "order": 25,
+      "letter": "Y",
+      "animal": "yorkshireterrier",
+      "file": "25_Y_yorkshireterrier.png"
+    },
+    {
+      "order": 26,
+      "letter": "Z",
+      "animal": "zebra",
+      "file": "26_Z_zebra.png"
+    },
+    {
+      "order": 27,
+      "letter": "Å",
+      "animal": "åsna",
+      "file": "27_Å_åsna.png"
+    },
+    {
+      "order": 28,
+      "letter": "Ä",
+      "animal": "älg",
+      "file": "28_Ä_älg.png"
+    },
+    {
+      "order": 29,
+      "letter": "Ö",
+      "animal": "örn",
+      "file": "29_Ö_örn.png"
+    }
+  ]
+}
