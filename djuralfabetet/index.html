@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <title>Djuralfabetet</title>
+  <meta name="description" content="Bokstäver i björkplywood, A till Ö. Stav ett namn eller köp hela djuralfabetet. Tillverkade hos Artform Design i Göteborg.">
+  <meta name="theme-color" content="#f3ecdf">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body class="shop">
+  <a class="skip" href="#innehall">Hoppa till innehållet</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="/">Djuralfabetet</a>
+    <nav class="site-nav" aria-label="Sidor">
+      <a href="/" aria-current="page">Butik</a>
+      <a href="/om.html">Om</a>
+      <a href="/frakt.html">Frakt &amp; retur</a>
+      <a href="/kontakt.html">Kontakt</a>
+    </nav>
+    <a class="cart-link" href="/#korgen">Korg <span data-cart-count>0</span></a>
+  </header>
+  <main id="innehall">
+    <div class="wrap">
+      <section class="intro">
+        <p class="eyebrow">Björkplywood · Göteborg</p>
+        <h1>Djuralfabetet</h1>
+        <p class="lede">Tjugonio bokstäver, A till Ö. Varje bokstav är ett djur, sågat i björkplywood och tryckt hos Artform Design i Göteborg.</p>
+        <p class="banner" id="testlage" hidden>Testläge. Ingen riktig betalning dras.</p>
+        <p class="banner" id="avbruten" hidden>Betalningen avbröts. Din korg är kvar.</p>
+      </section>
+
+      <section class="builder" id="byggaren" aria-labelledby="bygg-rubrik">
+        <h2 id="bygg-rubrik">Stav ett namn</h2>
+        <p class="price-line">En bokstav <span data-price="letter"></span>. Minst <span data-price="min"></span> bokstäver. <span data-price="packageCount"></span> bokstäver <span data-price="namePackage"></span>. Hela alfabetet <span data-price="fullSet"></span>.</p>
+        <div class="name-row">
+          <label class="sr" for="namn" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Namn</label>
+          <input id="namn" name="namn" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Till exempel Maja" lang="sv">
+          <button class="btn" id="add-name" type="button">Lägg till namnet</button>
+        </div>
+        <p class="help">Å, Ä och Ö är egna bokstäver. Samma bokstav flera gånger räknas var för sig, så Maja är fyra bokstäver.</p>
+        <p class="skipped" id="skipped" role="status"></p>
+        <div class="preview" id="preview" aria-live="polite"></div>
+      </section>
+
+      <figure class="frame">
+        <img src="/images/hero/hela-setet.jpg" width="1600" height="1200" alt="Alla 29 djurbokstäver, A till Ö, uppställda i rader">
+        <figcaption class="caption">Hela alfabetet, från anka till örn.</figcaption>
+      </figure>
+
+      <section class="section" aria-labelledby="bokstaver-rubrik">
+        <h2 id="bokstaver-rubrik">Bokstäverna</h2>
+        <p class="help">Tryck på en bokstav för att lägga den i korgen. <span data-price="letter"></span> styck.</p>
+        <div class="grid" id="grid"></div>
+      </section>
+
+      <section class="offer" aria-labelledby="set-rubrik">
+        <figure class="frame">
+          <img src="/images/hero/nar.jpg" width="1152" height="864" alt="Närbild av bokstäverna K, L, Å och Ö på björk. K är en katt, L ett lejon, Å en åsna och Ö en örn." loading="lazy">
+        </figure>
+        <div>
+          <h2 id="set-rubrik">Hela alfabetet</h2>
+          <p>Alla 29 bokstäver, A till Ö, för <span data-price="fullSet"></span>. CNC-skurna i björkplywood och UV-tryckta.</p>
+          <button class="btn" id="add-set" type="button">Lägg till hela setet</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Tillverkade i björkplywood hos Artform Design i Göteborg.</p>
+      <p>Ej momsregistrerad.</p>
+      <p data-ship-note></p>
+    </div>
+  </footer>
+  <div class="dock">
+    <div>
+      <strong id="dock-count">0 bokstäver</strong>
+      <span id="dock-total"></span>
+    </div>
+    <button class="btn" id="open-cart" type="button">Visa korg</button>
+  </div>
+  <div class="drawer" id="korgen" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="korg-rubrik">
+      <div class="panel-head">
+        <h2 id="korg-rubrik">Korgen</h2>
+        <button class="icon-btn" id="close-cart" type="button" aria-label="Stäng korgen">×</button>
+      </div>
+      <div id="cart-body"></div>
+      <p class="status" id="kassa-status" role="status"></p>
+    </div>
+  </div>
+  <script src="/js/shop-logic.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/shop.js"></script>
+</body>
+</html>

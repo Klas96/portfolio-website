@@ -1,0 +1,464 @@
+(async function () {
+  const input = document.querySelector('#namn');
+  if (!input || !window.Shop) return;
+
+  const preview = document.querySelector('#preview');
+  const skippedEl = document.querySelector('#skipped');
+  const addBtn = document.querySelector('#add-name');
+  const grid = document.querySelector('#grid');
+  const drawer = document.querySelector('#korgen');
+  const panel = document.querySelector('#cart-body');
+  const dockCount = document.querySelector('#dock-count');
+  const dockTotal = document.querySelector('#dock-total');
+  const openBtn = document.querySelector('#open-cart');
+  const closeBtn = document.querySelector('#close-cart');
+  const statusEl = document.querySelector('#kassa-status');
+  const cartCount = document.querySelector('[data-cart-count]');
+  const fullSetBtn = document.querySelector('#add-set');
+
+  const config = await fetch('/shop.config.json').then(function (r) { return r.json(); });
+  const catalogFile = await fetch('/letters.json').then(function (r) { return r.json(); });
+  const catalog = catalogFile.letters;
+  const byLetter = {};
+  catalog.forEach(function (item) { byLetter[item.letter] = item; });
+
+  let checkout = { open: false, message: 'Kassan öppnar snart' };
+  try {
+    checkout = await fetch('/api/checkout').then(function (r) { return r.json(); });
+  } catch (err) {
+    checkout = { open: false, message: 'Kassan öppnar snart' };
+  }
+
+  const testBanner = document.querySelector('#testlage');
+  if (testBanner && checkout.mode === 'test') testBanner.hidden = false;
+  const cancelled = document.querySelector('#avbruten');
+  if (cancelled && new URLSearchParams(location.search).get('avbruten') === '1') cancelled.hidden = false;
+
+  const state = load();
+  const incoming = readIncomingName();
+  if (incoming) input.value = incoming;
+  render();
+
+  input.addEventListener('input', function () {
+    rememberName(input.value);
+    renderPreview();
+  });
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addName();
+    }
+  });
+  addBtn.addEventListener('click', addName);
+  fullSetBtn.addEventListener('click', function () {
+    if (state.fullSet) {
+      openCart();
+      return;
+    }
+    change(function () { state.fullSet = true; });
+    say('Lade till hela alfabetet.');
+    openCart();
+  });
+  openBtn.addEventListener('click', openCart);
+  closeBtn.addEventListener('click', closeCart);
+  drawer.addEventListener('click', function (event) {
+    if (event.target === drawer) closeCart();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !drawer.hidden) closeCart();
+  });
+  if (location.hash === '#korgen') openCart();
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('djuralfabetet.cart.v1') || '');
+      return {
+        letters: saved.letters || {},
+        names: Array.isArray(saved.names) ? saved.names : [],
+        fullSet: saved.fullSet === true,
+        region: saved.region === 'europe' ? 'europe' : 'sweden'
+      };
+    } catch (err) {
+      return { letters: {}, names: [], fullSet: false, region: 'sweden' };
+    }
+  }
+
+  function save() {
+    localStorage.setItem('djuralfabetet.cart.v1', JSON.stringify(state));
+  }
+
+  function payload() {
+    return {
+      letters: Object.keys(state.letters).map(function (letter) {
+        return { letter: letter, qty: state.letters[letter] };
+      }),
+      names: state.names.map(function (item) { return item.text; }),
+      fullSet: state.fullSet,
+      region: state.region
+    };
+  }
+
+  function currentOrder() {
+    return window.Shop.buildOrder(payload(), config, catalog);
+  }
+
+  function change(mutator) {
+    const snap = JSON.parse(JSON.stringify(state));
+    mutator();
+    const order = currentOrder();
+    if (!order.ok) {
+      state.letters = snap.letters;
+      state.names = snap.names;
+      state.fullSet = snap.fullSet;
+      state.region = snap.region;
+      say(order.message);
+      return false;
+    }
+    save();
+    render();
+    return true;
+  }
+
+  function addName() {
+    const parsed = window.Shop.parseName(input.value);
+    if (!parsed.letters.length) {
+      say('Skriv minst en bokstav.');
+      return;
+    }
+    const typed = input.value.trim();
+    const ok = change(function () {
+      parsed.letters.forEach(function (letter) {
+        state.letters[letter] = (state.letters[letter] || 0) + 1;
+      });
+      state.names.push({ text: typed, letters: parsed.letters.slice() });
+    });
+    if (!ok) return;
+    say('Lade till ' + typed + ', ' + parsed.letters.length + ' bokstäver.');
+    input.value = '';
+    rememberName('');
+    renderPreview();
+  }
+
+  function render() {
+    renderPreview();
+    renderGrid();
+    renderCart();
+    const order = currentOrder();
+    const physical = order.ok ? order.physical : 0;
+    const total = order.ok ? window.Shop.formatKr(order.totalOre) : '';
+    dockCount.textContent = physical + (physical === 1 ? ' bokstav' : ' bokstäver');
+    dockTotal.textContent = order.ok && !order.empty ? total : window.Shop.formatKr(0);
+    if (cartCount) cartCount.textContent = String(physical);
+    fullSetBtn.textContent = state.fullSet
+      ? 'Hela setet ligger i korgen'
+      : 'Lägg till hela setet';
+  }
+
+  function renderPreview() {
+    const parsed = window.Shop.parseName(input.value);
+    preview.replaceChildren();
+    if (!parsed.letters.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'Bokstäverna visas här, sida vid sida.';
+      preview.appendChild(empty);
+    } else {
+      parsed.letters.forEach(function (letter) {
+        preview.appendChild(tile(letter));
+      });
+    }
+    addBtn.disabled = parsed.letters.length === 0;
+    addBtn.textContent = parsed.letters.length
+      ? 'Lägg till namnet · ' + parsed.letters.length
+      : 'Lägg till namnet';
+    skippedEl.textContent = parsed.skipped.length
+      ? 'De här tecknen finns inte i alfabetet: ' + parsed.skipped.join(' ')
+      : '';
+  }
+
+  function tile(letter) {
+    const info = byLetter[letter];
+    const figure = document.createElement('figure');
+    figure.className = 'tile';
+    const img = document.createElement('img');
+    img.alt = info && info.animal ? letter + ', ' + info.animal : 'Bokstav ' + letter;
+    if (info) img.src = '/images/letters/' + encodeURIComponent(info.file);
+    figure.appendChild(img);
+    const cap = document.createElement('figcaption');
+    cap.textContent = letter;
+    figure.appendChild(cap);
+    return figure;
+  }
+
+  function renderGrid() {
+    if (grid.childElementCount) return;
+    catalog.forEach(function (item) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'letter-btn';
+      button.appendChild(tile(item.letter));
+      const meta = document.createElement('span');
+      meta.className = 'letter-meta';
+      const name = document.createElement('span');
+      name.textContent = item.letter + ' ' + (item.animal || '');
+      const price = document.createElement('span');
+      price.textContent = window.Shop.formatKr(config.letterPriceOre);
+      meta.append(name, price);
+      button.appendChild(meta);
+      button.setAttribute('aria-label', 'Lägg till ' + item.letter + (item.animal ? ', ' + item.animal : '') + ', ' + window.Shop.formatKr(config.letterPriceOre));
+      button.addEventListener('click', function () {
+        const ok = change(function () {
+          state.letters[item.letter] = (state.letters[item.letter] || 0) + 1;
+        });
+        if (ok) say('Lade till ' + item.letter + '.');
+      });
+      grid.appendChild(button);
+    });
+  }
+
+  function renderCart() {
+    const order = currentOrder();
+    panel.replaceChildren();
+    if (!order.ok) {
+      panel.textContent = order.message;
+      return;
+    }
+    if (order.empty) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Korgen är tom. Stav ett namn eller välj bokstäver.';
+      panel.appendChild(empty);
+    }
+
+    if (state.names.length) {
+      const names = document.createElement('div');
+      names.className = 'names';
+      state.names.forEach(function (item, index) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip';
+        chip.textContent = item.text + ' ×';
+        chip.setAttribute('aria-label', 'Ta bort namnet ' + item.text);
+        chip.addEventListener('click', function () {
+          change(function () {
+            item.letters.forEach(function (letter) {
+              state.letters[letter] = (state.letters[letter] || 0) - 1;
+              if (state.letters[letter] <= 0) delete state.letters[letter];
+            });
+            state.names.splice(index, 1);
+          });
+        });
+        names.appendChild(chip);
+      });
+      panel.appendChild(names);
+    }
+
+    window.Shop.ALPHABET.forEach(function (letter) {
+      const qty = state.letters[letter];
+      if (!qty) return;
+      const row = document.createElement('div');
+      row.className = 'cart-line';
+      const label = document.createElement('span');
+      const info = byLetter[letter];
+      label.textContent = letter + (info && info.animal ? ' ' + info.animal : '');
+      const controls = document.createElement('span');
+      controls.className = 'qty';
+      controls.append(
+        stepper('Minska ' + letter, '−', function () {
+          change(function () {
+            state.letters[letter] -= 1;
+            if (state.letters[letter] <= 0) delete state.letters[letter];
+          });
+        }),
+        textNode(String(qty)),
+        stepper('Öka ' + letter, '+', function () {
+          change(function () { state.letters[letter] += 1; });
+        })
+      );
+      row.append(label, controls);
+      panel.appendChild(row);
+    });
+
+    if (state.fullSet) {
+      const row = document.createElement('div');
+      row.className = 'cart-line';
+      const label = document.createElement('span');
+      label.textContent = config.fullSetLabel;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'chip';
+      remove.textContent = 'Ta bort';
+      remove.addEventListener('click', function () {
+        change(function () { state.fullSet = false; });
+      });
+      row.append(label, remove);
+      panel.appendChild(row);
+    }
+
+    const ship = document.createElement('fieldset');
+    ship.className = 'ship-choice';
+    const legend = document.createElement('legend');
+    legend.textContent = 'Frakt';
+    ship.appendChild(legend);
+    ship.append(
+      shipOption('sweden', 'Sverige', order.fullSet ? config.shipping.swedenFullSetOre : config.shipping.swedenLettersOre),
+      shipOption('europe', 'Övriga Europa', config.shipping.europeOre)
+    );
+    panel.appendChild(ship);
+
+    if (config.shipping.estimates) {
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = config.shipping.note;
+      panel.appendChild(note);
+    }
+
+    const totals = document.createElement('div');
+    totals.className = 'totals';
+    totals.append(
+      totalRow('Bokstäver', window.Shop.formatKr(order.lettersOre + order.fullSetOre)),
+      totalRow('Frakt', window.Shop.formatKr(order.shippingOre)),
+      totalRow('Att betala', window.Shop.formatKr(order.totalOre), true)
+    );
+    panel.appendChild(totals);
+
+    if (order.packageApplies) {
+      const pack = document.createElement('p');
+      pack.textContent = config.namePackage.label + ': ' + config.namePackage.letterCount + ' bokstäver för ' + window.Shop.formatKr(config.namePackage.priceOre) + '.';
+      panel.appendChild(pack);
+    } else if (!order.fullSet && order.count > 0 && order.count < config.minLettersPerOrder) {
+      const need = document.createElement('p');
+      need.textContent = 'Minst ' + config.minLettersPerOrder + ' bokstäver per beställning. Du har ' + order.count + '.';
+      panel.appendChild(need);
+    } else if (!order.packageApplies && order.count === config.namePackage.letterCount - 1) {
+      const almost = document.createElement('p');
+      almost.className = 'note';
+      almost.textContent = 'En bokstav till så blir det namnpaketet, ' + config.namePackage.letterCount + ' för ' + window.Shop.formatKr(config.namePackage.priceOre) + '.';
+      panel.appendChild(almost);
+    }
+
+    const pay = document.createElement('button');
+    pay.type = 'button';
+    pay.className = 'btn block';
+    pay.id = 'pay';
+    if (!checkout.open) {
+      pay.textContent = 'Kassan öppnar snart';
+      pay.classList.add('is-quiet');
+    } else if (!order.meetsMin) {
+      pay.textContent = 'Minst ' + config.minLettersPerOrder + ' bokstäver';
+      pay.disabled = true;
+    } else {
+      pay.textContent = 'Till kassan';
+    }
+    pay.addEventListener('click', payNow);
+    panel.appendChild(pay);
+    const live = document.querySelector('#kassa-status');
+    if (live && !checkout.open) live.textContent = 'Kassan öppnar snart';
+  }
+
+  function shipOption(value, label, ore) {
+    const wrap = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'region';
+    radio.value = value;
+    radio.checked = state.region === value;
+    radio.addEventListener('change', function () {
+      change(function () { state.region = value; });
+    });
+    const text = document.createElement('span');
+    text.textContent = label + ' · ' + window.Shop.formatKr(ore);
+    wrap.append(radio, text);
+    return wrap;
+  }
+
+  function totalRow(label, value, grand) {
+    const row = document.createElement('div');
+    if (grand) row.className = 'grand';
+    const a = document.createElement('span');
+    a.textContent = label;
+    const b = document.createElement('span');
+    b.textContent = value;
+    row.append(a, b);
+    return row;
+  }
+
+  function stepper(label, symbol, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = symbol;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function textNode(value) {
+    return document.createTextNode(value);
+  }
+
+  async function payNow() {
+    const live = document.querySelector('#kassa-status');
+    if (!checkout.open) {
+      if (live) live.textContent = 'Kassan öppnar snart';
+      return;
+    }
+    const order = currentOrder();
+    if (!order.ok || !order.meetsMin) {
+      if (live) live.textContent = order.message || 'Minst ' + config.minLettersPerOrder + ' bokstäver per beställning.';
+      return;
+    }
+    if (live) live.textContent = 'Öppnar kassan…';
+    try {
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload())
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok || !data.url) {
+        if (live) live.textContent = data.message || 'Kassan öppnar snart';
+        if (data.code === 'checkout_closed') checkout = { open: false, message: 'Kassan öppnar snart' };
+        render();
+        return;
+      }
+      location.href = data.url;
+    } catch (err) {
+      if (live) live.textContent = 'Kassan svarade inte. Försök igen om en stund.';
+    }
+  }
+
+  function say(message) {
+    if (statusEl) statusEl.textContent = message;
+    const live = document.querySelector('#kassa-status');
+    if (live) live.textContent = message;
+  }
+
+  function openCart() {
+    drawer.hidden = false;
+    document.body.classList.add('drawer-open');
+    closeBtn.focus();
+  }
+
+  function closeCart() {
+    drawer.hidden = true;
+    document.body.classList.remove('drawer-open');
+    openBtn.focus();
+  }
+
+  function readIncomingName() {
+    const params = new URLSearchParams(location.search);
+    if (params.has('namn')) return params.get('namn') || '';
+    let path = location.pathname;
+    try { path = decodeURIComponent(path); } catch (err) { /* keep raw */ }
+    const match = path.match(/^\/namn\/([^/]+)\/?$/);
+    if (!match) return '';
+    try { return decodeURIComponent(match[1]); } catch (err) { return match[1]; }
+  }
+
+  function rememberName(value) {
+    const url = new URL(location.href);
+    if (value) url.searchParams.set('namn', value);
+    else url.searchParams.delete('namn');
+    const next = '/' + (url.search ? url.search : '');
+    history.replaceState(null, '', next);
+  }
+})();

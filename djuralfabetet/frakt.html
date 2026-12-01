@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <title>Frakt och retur — Djuralfabetet</title>
+  <meta name="description" content="Frakt inom Sverige med PostNord och till övriga Europa. Priserna är uppskattningar. Ej momsregistrerad.">
+  <meta name="theme-color" content="#f3ecdf">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body>
+  <a class="skip" href="#innehall">Hoppa till innehållet</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="/">Djuralfabetet</a>
+    <nav class="site-nav" aria-label="Sidor">
+      <a href="/">Butik</a>
+      <a href="/om.html">Om</a>
+      <a href="/frakt.html" aria-current="page">Frakt &amp; retur</a>
+      <a href="/kontakt.html">Kontakt</a>
+    </nav>
+    <a class="cart-link" href="/#korgen">Korg <span data-cart-count>0</span></a>
+  </header>
+  <main id="innehall" class="wrap prose narrow">
+    <p class="eyebrow">Frakt &amp; retur</p>
+    <h1>Frakt och retur</h1>
+    <p data-ship-note></p>
+    <h2>Frakt</h2>
+    <p>Inom Sverige skickar vi lösa bokstäver och namnpaket med PostNord. Uppskattningen är <span data-price="shipSeLetters"></span>, och paketet väger under <span data-price="grams"></span> g.</p>
+    <p>Hela setet inom Sverige är uppskattat till <span data-price="shipSeSet"></span>.</p>
+    <p>Till övriga Europa är uppskattningen <span data-price="shipEu"></span>. Vi skickar inte utanför Europa.</p>
+    <p>Minst <span data-price="min"></span> bokstäver per beställning. Hela setet räknas som ett eget köp.</p>
+    <h2>Retur</h2>
+    <p>Du har 14 dagars ångerrätt från den dag du tog emot paketet, om bokstäverna är oanvända. Skriv till oss innan du skickar tillbaka dem, så säger vi vart de ska. Du betalar returfrakten. När returen är framme betalar vi tillbaka det du betalade.</p>
+    <h2>Pris</h2>
+    <p>Ej momsregistrerad. Ingen moms läggs på. Priset du ser är priset du betalar.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Tillverkade i björkplywood hos Artform Design i Göteborg.</p>
+      <p>Ej momsregistrerad.</p>
+    </div>
+  </footer>
+  <script src="/js/shop-logic.js"></script>
+  <script src="/js/site.js"></script>
+</body>
+</html>

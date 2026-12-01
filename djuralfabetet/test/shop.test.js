@@ -1,0 +1,214 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const Shop = require('../js/shop-logic');
+
+const root = path.join(__dirname, '..');
+const config = require('../shop.config.json');
+const catalog = require('../letters.json').letters;
+
+function order(partial) {
+  return Shop.buildOrder(Object.assign({
+    letters: [],
+    names: [],
+    fullSet: false,
+    region: 'sweden'
+  }, partial), config, catalog);
+}
+
+test('public domain and prices live in the config', function () {
+  assert.equal(config.publicDomain, 'djuralfabet.klasholmgren.se');
+  assert.equal(config.publicDomain.endsWith('.es'), false);
+  assert.equal(config.letterPriceOre, 8900);
+  assert.equal(config.minLettersPerOrder, 3);
+  assert.equal(config.namePackage.letterCount, 5);
+  assert.equal(config.namePackage.priceOre, 39900);
+  assert.equal(config.namePackage.when, 'exact');
+  assert.equal(config.fullSetPriceOre, 110000);
+  assert.equal(config.shipping.estimates, true);
+  assert.equal(config.shipping.swedenLettersOre, 6900);
+  assert.equal(config.shipping.swedenLettersMaxGrams, 500);
+  assert.equal(config.shipping.swedenFullSetOre, 9000);
+  assert.equal(config.shipping.europeOre, 35000);
+});
+
+test('MAJA is four letters and two A', function () {
+  assert.deepEqual(Shop.parseName('MAJA').letters, ['M', 'A', 'J', 'A']);
+  assert.deepEqual(Shop.parseName('maja').letters, ['M', 'A', 'J', 'A']);
+  assert.deepEqual(Shop.parseName('Maja').letters, ['M', 'A', 'J', 'A']);
+});
+
+test('Å Ä Ö stay themselves in names and URLs', function () {
+  assert.deepEqual(Shop.parseName('Måja').letters, ['M', 'Å', 'J', 'A']);
+  assert.deepEqual(Shop.parseName('måja').letters, ['M', 'Å', 'J', 'A']);
+  assert.deepEqual(Shop.parseName('ÅÄÖ').letters, ['Å', 'Ä', 'Ö']);
+  assert.deepEqual(Shop.parseName('åäö').letters, ['Å', 'Ä', 'Ö']);
+  assert.deepEqual(Shop.parseName('A\u030A').letters, ['Å']);
+  assert.deepEqual(Shop.parseName('a\u0308').letters, ['Ä']);
+  assert.deepEqual(Shop.parseName('o\u0308').letters, ['Ö']);
+  assert.equal(Shop.parseName('Å').letters.includes('A'), false);
+  assert.equal(Shop.parseName('Ä').letters.includes('A'), false);
+  assert.equal(Shop.parseName('Ö').letters.includes('O'), false);
+  const fromUrl = new URL('https://djuralfabet.klasholmgren.se/?namn=' + encodeURIComponent('MÅJA')).searchParams.get('namn');
+  assert.deepEqual(Shop.parseName(fromUrl).letters, ['M', 'Å', 'J', 'A']);
+  const pathName = decodeURIComponent('/namn/' + encodeURIComponent('ÅÄÖ'));
+  assert.equal(pathName, '/namn/ÅÄÖ');
+  assert.deepEqual(Shop.parseName('ÅÄÖ').letters, ['Å', 'Ä', 'Ö']);
+});
+
+test('accents are not stripped into other letters', function () {
+  const parsed = Shop.parseName('Béø');
+  assert.deepEqual(parsed.letters, ['B']);
+  assert.deepEqual(parsed.skipped, ['é', 'ø']);
+});
+
+test('five letters use the name package, six do not', function () {
+  const five = order({
+    letters: [
+      { letter: 'M', qty: 1 },
+      { letter: 'A', qty: 2 },
+      { letter: 'J', qty: 1 },
+      { letter: 'S', qty: 1 }
+    ],
+    names: ['Majas']
+  });
+  assert.equal(five.count, 5);
+  assert.equal(five.packageApplies, true);
+  assert.equal(five.lettersOre, 39900);
+  assert.equal(five.shippingOre, 6900);
+  assert.equal(five.meetsMin, true);
+
+  const four = order({
+    letters: [
+      { letter: 'M', qty: 1 },
+      { letter: 'A', qty: 2 },
+      { letter: 'J', qty: 1 }
+    ],
+    names: ['MAJA']
+  });
+  assert.equal(four.count, 4);
+  assert.equal(four.packageApplies, false);
+  assert.equal(four.lettersOre, 4 * 8900);
+  assert.equal(four.meetsMin, true);
+
+  const two = order({ letters: [{ letter: 'B', qty: 2 }] });
+  assert.equal(two.meetsMin, false);
+  assert.equal(two.lettersOre, 2 * 8900);
+
+  const six = order({ letters: [{ letter: 'A', qty: 6 }] });
+  assert.equal(six.packageApplies, false);
+  assert.equal(six.lettersOre, 6 * 8900);
+});
+
+test('full set and europe shipping come from the config', function () {
+  const set = order({ fullSet: true });
+  assert.equal(set.fullSetOre, 110000);
+  assert.equal(set.shippingOre, 9000);
+  assert.equal(set.meetsMin, true);
+  assert.equal(set.shippingLabel.includes('uppskattning'), true);
+
+  const abroad = order({
+    letters: [{ letter: 'A', qty: 3 }],
+    region: 'europe'
+  });
+  assert.equal(abroad.shippingOre, 35000);
+  assert.equal(abroad.lettersOre, 3 * 8900);
+
+  const both = order({
+    letters: [{ letter: 'A', qty: 2 }],
+    fullSet: true
+  });
+  assert.equal(both.shippingOre, 9000);
+  assert.equal(both.meetsMin, true);
+});
+
+test('catalog has all 29 letters including Å Ä Ö and V val', function () {
+  assert.equal(catalog.length, 29);
+  const letters = catalog.map(function (item) { return item.letter; });
+  assert.deepEqual(letters, Shop.ALPHABET);
+  catalog.forEach(function (item) {
+    assert.equal(fs.existsSync(path.join(root, 'images', 'letters', item.file)), true);
+  });
+  const v = catalog.find(function (item) { return item.letter === 'V'; });
+  assert.equal(v.animal, 'val');
+  assert.equal(v.file, '22_V.png');
+  assert.equal(catalog.find(function (item) { return item.letter === 'Å'; }).animal, 'åsna');
+  assert.equal(catalog.find(function (item) { return item.letter === 'Ä'; }).animal, 'älg');
+  assert.equal(catalog.find(function (item) { return item.letter === 'Ö'; }).animal, 'örn');
+});
+
+test('shop pages do not link the portfolio, Irma, or the podcast', function () {
+  const html = ['index.html', 'om.html', 'frakt.html', 'kontakt.html', 'tack.html'].map(function (file) {
+    return fs.readFileSync(path.join(root, file), 'utf8');
+  }).join('\n');
+  assert.equal(html.includes('irma'), false);
+  assert.equal(html.includes('podcast'), false);
+  assert.equal(html.includes('https://klasholmgren.se'), false);
+  assert.equal(html.includes('djuralfabet.es'), false);
+});
+
+test('checkout stays closed without a Stripe key', async function () {
+  const previous = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+  const handler = require('../api/checkout');
+  const res = mock();
+  await handler({ method: 'GET', headers: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.open, false);
+  assert.equal(res.body.message, 'Kassan öppnar snart');
+
+  const post = mock();
+  await handler({ method: 'POST', headers: {}, body: { letters: [{ letter: 'A', qty: 3 }], region: 'sweden', fullSet: false, names: [] } }, post);
+  assert.equal(post.statusCode, 503);
+  assert.equal(post.body.message, 'Kassan öppnar snart');
+  if (previous) process.env.STRIPE_SECRET_KEY = previous;
+});
+
+test('webhook rejects a bad signature and accepts a pending event', async function () {
+  const Stripe = require('stripe');
+  const stripe = new Stripe('sk_test_123');
+  const secret = 'whsec_test_secret';
+  process.env.STRIPE_SECRET_KEY = 'sk_test_123';
+  process.env.STRIPE_WEBHOOK_SECRET = secret;
+  const handler = require('../api/webhook');
+
+  const bad = mock();
+  await handler({
+    method: 'POST',
+    headers: { 'stripe-signature': 't=1,v1=dead' },
+    rawBody: Buffer.from('{}')
+  }, bad);
+  assert.equal(bad.statusCode, 400);
+
+  const payload = JSON.stringify({
+    id: 'evt_test_pending',
+    type: 'checkout.session.completed',
+    data: { object: { id: 'cs_test_pending', payment_status: 'unpaid' } }
+  });
+  const header = stripe.webhooks.generateTestHeaderString({ payload: payload, secret: secret });
+  const ok = mock();
+  await handler({
+    method: 'POST',
+    headers: { 'stripe-signature': header },
+    rawBody: Buffer.from(payload)
+  }, ok);
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.body.pending, true);
+  delete process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_WEBHOOK_SECRET;
+});
+
+function mock() {
+  return {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+    }
+  };
+}

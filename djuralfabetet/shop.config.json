@@ -1,0 +1,32 @@
+{
+  "_readme": "Enda stället för den publika domänen, priser, paketregler och frakt. Byt publicDomain till djuralfabet.se när den domänen ska användas. Inte djuralfabet.es. När shipping.estimates är true är fraktpriserna uppskattningar.",
+  "publicDomain": "djuralfabet.klasholmgren.se",
+  "currency": "sek",
+  "letterPriceOre": 8900,
+  "minLettersPerOrder": 3,
+  "maxPerLetter": 15,
+  "maxLettersPerOrder": 40,
+  "namePackage": {
+    "when": "exact",
+    "letterCount": 5,
+    "priceOre": 39900,
+    "label": "Namnpaket"
+  },
+  "fullSetPriceOre": 110000,
+  "fullSetLabel": "Hela djuralfabetet",
+  "contactEmail": "admin@klasholmgren.se",
+  "maker": "Artform Design, Göteborg",
+  "shipping": {
+    "estimates": true,
+    "note": "Fraktpriserna är uppskattningar och kan ändras.",
+    "swedenLettersOre": 6900,
+    "swedenLettersMaxGrams": 500,
+    "swedenLettersNote": "Lösa bokstäver och namnpaket inom Sverige, PostNord, under 500 g.",
+    "swedenFullSetOre": 9000,
+    "swedenFullSetNote": "Hela setet inom Sverige.",
+    "europeOre": 35000,
+    "europeNote": "Övriga Europa.",
+    "swedenCountries": ["SE"],
+    "europeCountries": ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "NO", "IS", "LI", "CH", "GB", "AD", "MC", "SM"]
+  }
+}

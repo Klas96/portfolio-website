@@ -1,0 +1,16 @@
+{
+  "name": "djuralfabetet",
+  "private": true,
+  "description": "Djuralfabetet, bokstäver i björkplywood.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/shop.test.js",
+    "letters": "node scripts/sync-letters.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "stripe": "^17.7.0"
+  }
+}
