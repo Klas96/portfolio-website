@@ -19,6 +19,7 @@ function order(partial) {
 
 test('public domain and prices live in the config', function () {
   assert.equal(config.publicDomain, 'djuralfabet.klasholmgren.se');
+  assert.equal(config.contactEmail, 'djuralfabet@klasholmgren.se');
   assert.equal(config.publicDomain.endsWith('.es'), false);
   assert.equal(config.letterPriceOre, 8900);
   assert.equal(config.minLettersPerOrder, 3);
@@ -138,6 +139,23 @@ test('catalog has all 29 letters including Å Ä Ö and V val', function () {
   assert.equal(catalog.find(function (item) { return item.letter === 'Ö'; }).animal, 'örn');
 });
 
+test('the shop does not name Artform', function () {
+  function walk(dir) {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
+      if (entry.name === 'node_modules' || entry.name === 'test') return;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        return;
+      }
+      if (!/\.(html|js|json|css|svg|txt|md)$/.test(entry.name)) return;
+      const text = fs.readFileSync(full, 'utf8');
+      assert.equal(/artform/i.test(text), false, full);
+    });
+  }
+  walk(root);
+});
+
 test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   const html = ['index.html', 'om.html', 'frakt.html', 'kontakt.html', 'tack.html'].map(function (file) {
     return fs.readFileSync(path.join(root, file), 'utf8');
@@ -145,6 +163,7 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(html.includes('irma'), false);
   assert.equal(html.includes('podcast'), false);
   assert.equal(html.includes('https://klasholmgren.se'), false);
+  assert.equal(/artform/i.test(html), false);
   assert.equal(html.includes('djuralfabet.es'), false);
 });
 
@@ -233,6 +252,63 @@ test('webhook rejects a bad signature and accepts a pending event', async functi
   else delete process.env.STRIPE_SECRET_KEY_TEST;
   if (previousTestWebhook) process.env.STRIPE_WEBHOOK_SECRET_TEST = previousTestWebhook;
   else delete process.env.STRIPE_WEBHOOK_SECRET_TEST;
+});
+
+test('paid order is kept when the SMTP password is missing', async function () {
+  const previousPassword = process.env.SMTP_PASSWORD;
+  const previousDir = process.env.ORDERS_DIR;
+  delete process.env.SMTP_PASSWORD;
+  process.env.ORDERS_DIR = fs.mkdtempSync(path.join(require('os').tmpdir(), 'djuralfabet-orders-'));
+  const { recordPaidOrder } = require('../lib/orders');
+  const result = await recordPaidOrder({
+    eventId: 'evt_no_smtp',
+    sessionId: 'cs_no_smtp',
+    email: 'kund@example.com',
+    amountOre: 42500
+  });
+  assert.equal(result.stored, true);
+  assert.equal(result.emailed, false);
+  if (previousPassword) process.env.SMTP_PASSWORD = previousPassword;
+  else delete process.env.SMTP_PASSWORD;
+  if (previousDir) process.env.ORDERS_DIR = previousDir;
+  else delete process.env.ORDERS_DIR;
+});
+
+test('paid order emails the customer and the shop copy', async function () {
+  const previousPassword = process.env.SMTP_PASSWORD;
+  const previousFrom = process.env.ORDER_FROM_EMAIL;
+  process.env.SMTP_PASSWORD = 'not-the-real-password';
+  process.env.ORDER_FROM_EMAIL = 'djuralfabet@klasholmgren.se';
+  const { sendOrderMail } = require('../lib/orders');
+  const sent = [];
+  const ok = await sendOrderMail({
+    sessionId: 'cs_test_mail',
+    email: 'kund@example.com',
+    customerName: 'Test',
+    amountOre: 42500,
+    lines: 'Bokstav L, lejon × 1',
+    summary: 'L',
+    address: 'Testgatan 1',
+    phone: '',
+    shipping: 'sweden'
+  }, async function (message) {
+    sent.push(message);
+    return 'msg-1';
+  });
+  assert.equal(ok, true);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].from, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[0].replyTo, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[0].to, 'kund@example.com');
+  assert.equal(sent[0].subject, 'Tack för din beställning hos Djuralfabetet');
+  assert.equal(sent[0].text.includes('425'), true);
+  assert.equal(sent[1].to, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[1].subject, 'Ny beställning cs_test_mail');
+  assert.equal(JSON.stringify(sent).includes('not-the-real-password'), false);
+  if (previousPassword) process.env.SMTP_PASSWORD = previousPassword;
+  else delete process.env.SMTP_PASSWORD;
+  if (previousFrom) process.env.ORDER_FROM_EMAIL = previousFrom;
+  else delete process.env.ORDER_FROM_EMAIL;
 });
 
 function mock() {

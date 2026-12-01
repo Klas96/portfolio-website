@@ -1,6 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const config = require('../shop.config.json');
+
+const SHOP_ADDRESS = 'djuralfabet@klasholmgren.se';
+const SMTP_HOST = 'mailcluster.loopia.se';
+const SMTP_PORT = 587;
 
 function formatOre(ore) {
   const value = Number(ore) / 100;
@@ -34,33 +37,83 @@ function formatText(order) {
   return lines.join('\n');
 }
 
-async function emailKlas(order) {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.ORDER_FROM_EMAIL;
-  const to = process.env.ORDER_NOTIFY_EMAIL || config.contactEmail;
-  if (!key || !from) {
-    console.log('ORDER_NOTIFY_SKIPPED saknar RESEND_API_KEY eller ORDER_FROM_EMAIL. Ordern ligger i Stripe och i orderloggen.');
-    return false;
-  }
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + key,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      from: from,
-      to: [to],
-      subject: 'Ny beställning ' + order.sessionId,
-      text: formatText(order)
-    })
+function customerText(order) {
+  const name = String(order.customerName || '').trim();
+  return [
+    name ? 'Hej ' + name + ',' : 'Hej,',
+    '',
+    'Tack för din beställning hos Djuralfabetet.',
+    '',
+    'Belopp: ' + formatOre(order.amountOre || 0),
+    'Beställning:',
+    order.lines || order.summary || '—',
+    '',
+    'Leveransadress:',
+    order.address || '—',
+    '',
+    'Frågor: ' + SHOP_ADDRESS
+  ].join('\n');
+}
+
+function safeError(err, password) {
+  let text = String((err && err.message) || err || 'okänt fel');
+  if (password) text = text.split(password).join('[redacted]');
+  return text.slice(0, 300);
+}
+
+async function deliverSmtp(message, password) {
+  const nodemailer = require('nodemailer');
+  const transport = nodemailer.createTransport({
+    host: SMTP_HOST,
+    port: SMTP_PORT,
+    secure: false,
+    requireTLS: true,
+    auth: {
+      user: SHOP_ADDRESS,
+      pass: password
+    }
   });
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error('ORDER_EMAIL', response.status, detail.slice(0, 300));
+  const info = await transport.sendMail(message);
+  return info && info.messageId;
+}
+
+async function sendOrderMail(order, deliver) {
+  const password = process.env.SMTP_PASSWORD || '';
+  if (!password) {
+    console.log('ORDER_EMAIL_SKIPPED saknar SMTP_PASSWORD. Ordern ligger i Stripe.');
     return false;
   }
-  return true;
+  const from = process.env.ORDER_FROM_EMAIL || SHOP_ADDRESS;
+  const customer = String(order.email || '').trim();
+  const messages = [];
+  if (customer) {
+    messages.push({
+      from: from,
+      to: customer,
+      replyTo: SHOP_ADDRESS,
+      subject: 'Tack för din beställning hos Djuralfabetet',
+      text: customerText(order)
+    });
+  }
+  messages.push({
+    from: from,
+    to: SHOP_ADDRESS,
+    replyTo: SHOP_ADDRESS,
+    subject: 'Ny beställning ' + (order.sessionId || ''),
+    text: formatText(order)
+  });
+  const send = deliver || deliverSmtp;
+  let sent = 0;
+  for (const message of messages) {
+    try {
+      const messageId = await send(message, password);
+      sent += 1;
+      console.log('ORDER_EMAIL_SENT from=' + message.from + ' to=' + message.to + ' messageId=' + (messageId || ''));
+    } catch (err) {
+      console.error('ORDER_EMAIL', safeError(err, password));
+    }
+  }
+  return messages.length > 0 && sent === messages.length;
 }
 
 async function recordPaidOrder(order) {
@@ -80,14 +133,16 @@ async function recordPaidOrder(order) {
   }
   let emailed = false;
   try {
-    emailed = await emailKlas(order);
+    emailed = await sendOrderMail(order);
   } catch (err) {
-    console.error('ORDER_EMAIL', err.message);
+    console.error('ORDER_EMAIL', safeError(err, process.env.SMTP_PASSWORD || ''));
   }
   return { stored: true, emailed: emailed };
 }
 
 module.exports = {
   recordPaidOrder: recordPaidOrder,
-  formatText: formatText
+  sendOrderMail: sendOrderMail,
+  formatText: formatText,
+  customerText: customerText
 };
