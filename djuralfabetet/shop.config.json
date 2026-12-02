@@ -1,6 +1,6 @@
 {
-  "_readme": "Enda stället för den publika domänen, priser, paketregler och frakt. Byt publicDomain till djuralfabet.se när den domänen ska användas. Inte djuralfabet.es. När shipping.estimates är true är fraktpriserna uppskattningar.",
-  "publicDomain": "djuralfabet.klasholmgren.se",
+  "_readme": "Enda stället för den publika domänen, priser, paketregler och frakt. publicDomain är djuralfabetet.se. Inte djuralfabet.se och inte djuralfabet.es. När shipping.estimates är true är fraktpriserna uppskattningar.",
+  "publicDomain": "djuralfabetet.se",
   "currency": "sek",
   "letterPriceOre": 8900,
   "minLettersPerOrder": 3,
