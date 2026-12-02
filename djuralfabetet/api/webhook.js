@@ -1,4 +1,6 @@
 const { recordPaidOrder } = require('../lib/orders');
+const { saleDeltas } = require('../lib/stock');
+const { commitSale } = require('../lib/stock-store');
 
 async function rawBody(req) {
   if (Buffer.isBuffer(req.rawBody)) return req.rawBody;
@@ -103,6 +105,12 @@ async function handler(req, res) {
       }
     }
 
+    const stock = await commitSale(session.id, saleDeltas({
+      stockQty: session.metadata && session.metadata.stock_qty,
+      summary: session.metadata && session.metadata.letters,
+      fullSet: session.metadata && session.metadata.full_set === 'yes'
+    }));
+    order.backorder = stock.affected;
     await recordPaidOrder(order);
     res.status(200).json({ ok: true, recorded: true });
   } catch (err) {

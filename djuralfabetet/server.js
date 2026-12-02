@@ -4,6 +4,8 @@ const path = require('path');
 const checkout = require('./api/checkout');
 const webhook = require('./api/webhook');
 const session = require('./api/session');
+const stock = require('./api/stock');
+const lager = require('./api/lager');
 
 const root = __dirname;
 const port = Number(process.env.PORT) || 4173;
@@ -62,9 +64,13 @@ const server = http.createServer(async function (req, res) {
     const url = new URL(req.url, 'http://127.0.0.1');
     const pathname = url.pathname;
 
-    if (pathname === '/api/checkout' || pathname === '/api/webhook' || pathname === '/api/session') {
+    if (pathname === '/api/checkout' || pathname === '/api/webhook' || pathname === '/api/session' || pathname === '/api/stock' || pathname === '/api/lager') {
       const raw = await readStream(req);
-      const handler = pathname === '/api/checkout' ? checkout : pathname === '/api/webhook' ? webhook : session;
+      const handler = pathname === '/api/checkout' ? checkout
+        : pathname === '/api/webhook' ? webhook
+        : pathname === '/api/session' ? session
+        : pathname === '/api/stock' ? stock
+        : lager;
       const wrapped = {
         method: req.method,
         url: req.url,
@@ -72,11 +78,12 @@ const server = http.createServer(async function (req, res) {
         rawBody: raw,
         body: null
       };
-      if (pathname === '/api/checkout' && raw.length) {
+      if ((pathname === '/api/checkout' || pathname === '/api/lager') && raw.length) {
         try {
           wrapped.body = JSON.parse(raw.toString('utf8'));
         } catch (err) {
-          wrap(res).status(400).json({ ok: false, message: 'Kundvagnen kunde inte läsas.' });
+          const message = pathname === '/api/lager' ? 'Lagret kunde inte läsas.' : 'Kundvagnen kunde inte läsas.';
+          wrap(res).status(400).json({ ok: false, message: message });
           return;
         }
       }
