@@ -18,8 +18,8 @@ function order(partial) {
 }
 
 test('public domain and prices live in the config', function () {
-  assert.equal(config.publicDomain, 'djuralfabet.klasholmgren.se');
-  assert.equal(config.contactEmail, 'djuralfabet@klasholmgren.se');
+  assert.equal(config.publicDomain, 'djuralfabetet.se');
+  assert.equal(config.contactEmail, 'hej@djuralfabetet.se');
   assert.equal(config.publicDomain.endsWith('.es'), false);
   assert.equal(config.letterPriceOre, 8900);
   assert.equal(config.minLettersPerOrder, 3);
@@ -189,14 +189,15 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(/artform/i.test(html), false);
   assert.equal(/moms/i.test(html), false);
   assert.equal(html.includes('djuralfabet.es'), false);
-  assert.equal(html.includes('djuralfabetet.se'), false);
   assert.equal(html.includes('djuralfabet.se'), false);
+  assert.equal(html.includes('hej@djuralfabetet.se'), true);
+  assert.equal(html.includes('djuralfabet@klasholmgren.se'), false);
   const pages = {
-    'index.html': 'https://djuralfabet.klasholmgren.se/',
-    'om.html': 'https://djuralfabet.klasholmgren.se/om.html',
-    'frakt.html': 'https://djuralfabet.klasholmgren.se/frakt.html',
-    'kontakt.html': 'https://djuralfabet.klasholmgren.se/kontakt.html',
-    'tack.html': 'https://djuralfabet.klasholmgren.se/tack.html'
+    'index.html': 'https://djuralfabetet.se/',
+    'om.html': 'https://djuralfabetet.se/om.html',
+    'frakt.html': 'https://djuralfabetet.se/frakt.html',
+    'kontakt.html': 'https://djuralfabetet.se/kontakt.html',
+    'tack.html': 'https://djuralfabetet.se/tack.html'
   };
   Object.keys(pages).forEach(function (file) {
     const page = fs.readFileSync(path.join(root, file), 'utf8');
@@ -205,9 +206,17 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
     assert.equal(page.includes('<meta property="og:url" content="' + origin + '">'), true, file);
   });
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
-  const redirects = vercel.redirects || [];
-  assert.equal(redirects.length, 0);
-  assert.equal(JSON.stringify(vercel).includes('djuralfabetet.se'), false);
+  const redirects = vercel.redirects.filter(function (rule) {
+    return rule.has && rule.has.some(function (check) {
+      return check.type === 'host' && check.value === 'djuralfabet.klasholmgren.se';
+    });
+  });
+  assert.equal(redirects.length, 2);
+  redirects.forEach(function (rule) { assert.equal(rule.statusCode, 308); });
+  assert.equal(redirects[0].source, '/');
+  assert.equal(redirects[0].destination, 'https://djuralfabetet.se/');
+  assert.equal(redirects[1].source, '/:path*');
+  assert.equal(redirects[1].destination, 'https://djuralfabetet.se/:path*');
 });
 
 test('checkout stays closed without the test key and ignores the live key', async function () {
