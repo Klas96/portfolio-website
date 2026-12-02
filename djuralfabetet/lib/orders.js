@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const SHOP_ADDRESS = 'djuralfabet@klasholmgren.se';
+const VAT_NOTE = 'Momsbefriad enligt småföretagarundantaget';
 const SMTP_HOST = 'mailcluster.loopia.se';
 const SMTP_PORT = 587;
 
@@ -20,6 +21,7 @@ function formatText(order) {
     'Ny betald beställning — Djuralfabetet',
     '',
     'Belopp: ' + formatOre(order.amountOre || 0),
+    VAT_NOTE,
     'E-post: ' + (order.email || '—'),
     'Namn: ' + (order.customerName || '—'),
     'Telefon: ' + (order.phone || '—'),
@@ -45,6 +47,7 @@ function customerText(order) {
     'Tack för din beställning hos Djuralfabetet.',
     '',
     'Belopp: ' + formatOre(order.amountOre || 0),
+    VAT_NOTE,
     'Beställning:',
     order.lines || order.summary || '—',
     '',
