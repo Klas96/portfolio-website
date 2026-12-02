@@ -196,13 +196,17 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
     assert.equal(page.includes('<meta property="og:url" content="' + origin + '">'), true, file);
   });
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
-  const redirect = vercel.redirects.find(function (rule) {
+  const redirects = vercel.redirects.filter(function (rule) {
     return rule.has && rule.has.some(function (check) {
       return check.type === 'host' && check.value === 'djuralfabet.klasholmgren.se';
     });
   });
-  assert.equal(redirect.statusCode, 308);
-  assert.equal(redirect.destination, 'https://djuralfabetet.se/:path*');
+  assert.equal(redirects.length, 2);
+  redirects.forEach(function (rule) { assert.equal(rule.statusCode, 308); });
+  assert.equal(redirects[0].source, '/');
+  assert.equal(redirects[0].destination, 'https://djuralfabetet.se/');
+  assert.equal(redirects[1].source, '/:path*');
+  assert.equal(redirects[1].destination, 'https://djuralfabetet.se/:path*');
 });
 
 test('checkout stays closed without the test key and ignores the live key', async function () {
