@@ -26,7 +26,9 @@ test('public domain and prices live in the config', function () {
   assert.equal(config.namePackage.letterCount, 5);
   assert.equal(config.namePackage.priceOre, 39900);
   assert.equal(config.namePackage.when, 'exact');
-  assert.equal(config.fullSetPriceOre, 110000);
+  assert.equal(config.fullSetPriceOre, 189500);
+  assert.equal(29 * config.letterPriceOre, 258100);
+  assert.equal(29 * config.letterPriceOre - config.fullSetPriceOre, 68600);
   assert.equal(config.shipping.estimates, true);
   assert.equal(config.shipping.swedenLettersOre, 6900);
   assert.equal(config.shipping.swedenLettersMaxGrams, 500);
@@ -104,9 +106,19 @@ test('five letters use the name package, six do not', function () {
 
 test('full set and europe shipping come from the config', function () {
   const set = order({ fullSet: true });
-  assert.equal(set.fullSetOre, 110000);
+  assert.equal(set.fullSetOre, 189500);
+  assert.equal(set.goodsOre, 189500);
+  assert.equal(set.lineItems.length, 1);
+  assert.equal(set.lineItems[0].unitAmount, 189500);
+  assert.equal(set.lineItems[0].quantity, 1);
+  assert.equal(set.totalOre, 189500 + 9000);
   assert.equal(set.shippingOre, 9000);
   assert.equal(set.meetsMin, true);
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.equal(index.includes('1 895 kr'), true);
+  assert.equal(index.includes('Du sparar 686 kr jämfört med 29 × 89 kr = 2 581 kr'), true);
+  assert.equal(/1[\s\u00a0]100/.test(index), false);
+  assert.equal(index.includes('1100'), false);
   assert.equal(set.shippingLabel.includes('uppskattning'), true);
 
   const abroad = order({
