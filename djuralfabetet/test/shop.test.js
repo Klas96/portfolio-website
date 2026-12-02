@@ -151,6 +151,7 @@ test('the shop does not name Artform', function () {
       if (!/\.(html|js|json|css|svg|txt|md)$/.test(entry.name)) return;
       const text = fs.readFileSync(full, 'utf8');
       assert.equal(/artform/i.test(text), false, full);
+      if (full.endsWith(path.join('lib', 'orders.js'))) return;
       assert.equal(/moms/i.test(text), false, full);
     });
   }
@@ -304,7 +305,9 @@ test('paid order emails the customer and the shop copy', async function () {
   assert.equal(sent[0].to, 'kund@example.com');
   assert.equal(sent[0].subject, 'Tack för din beställning hos Djuralfabetet');
   assert.equal(sent[0].text.includes('425'), true);
+  assert.equal(sent[0].text.includes('Momsbefriad enligt småföretagarundantaget'), true);
   assert.equal(sent[1].to, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[1].text.includes('Momsbefriad enligt småföretagarundantaget'), true);
   assert.equal(sent[1].subject, 'Ny beställning cs_test_mail');
   assert.equal(JSON.stringify(sent).includes('not-the-real-password'), false);
   if (previousPassword) process.env.SMTP_PASSWORD = previousPassword;
