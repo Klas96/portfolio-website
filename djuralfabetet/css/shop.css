@@ -160,6 +160,7 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
     linear-gradient(180deg, var(--birch-1), var(--birch-2));
   box-shadow: inset 0 0 0 1px rgba(90, 58, 24, 0.12), 0 8px 16px rgba(70, 44, 16, 0.08);
 }
+.tile picture { display: block; width: 100%; height: 100%; }
 .tile img {
   width: 100%;
   height: 100%;
@@ -217,6 +218,7 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
   padding: 0.7rem;
 }
 .letter-strip.quartet { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.letter-strip picture { display: block; min-width: 0; }
 .letter-strip img {
   display: block;
   width: 100%;
