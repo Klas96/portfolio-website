@@ -1,4 +1,5 @@
 const { buildOrder, publicOrigin } = require('../js/shop-logic');
+const { compactQty } = require('../lib/stock');
 const config = require('../shop.config.json');
 const catalog = require('../letters.json');
 
@@ -103,6 +104,7 @@ async function handler(req, res) {
         letters: order.summary.slice(0, 500),
         names: order.names.join(' | ').slice(0, 500),
         full_set: order.fullSet ? 'yes' : 'no',
+        stock_qty: compactQty(order.qty).slice(0, 500),
         region: order.region,
         package: order.packageApplies ? 'yes' : 'no'
       }

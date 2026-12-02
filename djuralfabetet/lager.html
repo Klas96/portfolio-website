@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lager — Djuralfabetet</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body>
+  <main class="wrap prose narrow">
+    <p class="eyebrow">Lager</p>
+    <h1>Bokstäver i lager</h1>
+    <p>Varje bokstav börjar på 3. Siffran kan gå under noll när en betald order tar mer än vad som finns.</p>
+    <form id="login">
+      <label for="password">Lösenord</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Visa lager</button>
+    </form>
+    <p class="status" id="status" role="status"></p>
+    <form id="counts" hidden></form>
+  </main>
+  <script src="/js/shop-logic.js"></script>
+  <script src="/js/lager.js"></script>
+</body>
+</html>

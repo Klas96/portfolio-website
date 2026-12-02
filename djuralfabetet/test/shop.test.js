@@ -349,11 +349,99 @@ test('paid order emails the customer and the shop copy', async function () {
   assert.equal(sent[1].to, 'djuralfabet@klasholmgren.se');
   assert.equal(sent[1].text.includes('Momsbefriad enligt småföretagarundantaget'), true);
   assert.equal(sent[1].subject, 'Ny beställning cs_test_mail');
+  assert.equal(sent[0].text.includes('Beställningsvara'), false);
+  assert.equal(sent[1].text.includes('Beställningsvara'), false);
   assert.equal(JSON.stringify(sent).includes('not-the-real-password'), false);
   if (previousPassword) process.env.SMTP_PASSWORD = previousPassword;
   else delete process.env.SMTP_PASSWORD;
   if (previousFrom) process.env.ORDER_FROM_EMAIL = previousFrom;
   else delete process.env.ORDER_FROM_EMAIL;
+});
+
+test('stock starts at 3 and a paid session decrements once', function () {
+  const stock = require('../lib/stock');
+  const state = stock.freshState();
+  stock.ALPHABET.forEach(function (letter) {
+    assert.equal(state.counts[letter], 3);
+  });
+  const letters = stock.saleDeltas({ stockQty: 'A:4,B:1', fullSet: false });
+  assert.equal(letters.A, 4);
+  assert.equal(letters.B, 1);
+  assert.equal(letters.C, 0);
+  const first = stock.applySale(state, 'cs_one', letters);
+  assert.equal(first.applied, true);
+  assert.equal(first.state.counts.A, -1);
+  assert.equal(first.state.counts.B, 2);
+  assert.equal(first.affected.length, 1);
+  assert.equal(first.affected[0].letter, 'A');
+  assert.equal(first.affected[0].left, -1);
+  const again = stock.applySale(first.state, 'cs_one', letters);
+  assert.equal(again.applied, false);
+  assert.equal(again.state.counts.A, -1);
+  assert.equal(again.affected[0].left, -1);
+
+  const set = stock.saleDeltas({ stockQty: 'A:2', summary: 'ignored × 9', fullSet: true });
+  assert.equal(set.A, 3);
+  assert.equal(set.Ö, 1);
+  const fromSummary = stock.saleDeltas({ summary: 'A anka × 2, Ö örn × 1', fullSet: false });
+  assert.equal(fromSummary.A, 2);
+  assert.equal(fromSummary.Ö, 1);
+
+  assert.equal(stock.letterOnBackorder(3, 0), false);
+  assert.equal(stock.letterOnBackorder(3, 3), false);
+  assert.equal(stock.letterOnBackorder(3, 4), true);
+  assert.equal(stock.letterOnBackorder(0, 0), true);
+  const counts = stock.freshState().counts;
+  assert.equal(stock.setOnBackorder(counts), false);
+  counts.Ö = 0;
+  assert.equal(stock.setOnBackorder(counts), true);
+  assert.equal(stock.passwordsMatch('right', 'right'), true);
+  assert.equal(stock.passwordsMatch('wrong', 'right'), false);
+  assert.equal(stock.passwordsMatch('', 'right'), false);
+});
+
+test('seller mail lists backorder stock and the customer mail does not', async function () {
+  const previousPassword = process.env.SMTP_PASSWORD;
+  const previousFrom = process.env.ORDER_FROM_EMAIL;
+  process.env.SMTP_PASSWORD = 'not-the-real-password';
+  process.env.ORDER_FROM_EMAIL = 'djuralfabet@klasholmgren.se';
+  const { sendOrderMail } = require('../lib/orders');
+  const sent = [];
+  await sendOrderMail({
+    sessionId: 'cs_backorder',
+    email: 'kund@example.com',
+    amountOre: 189500,
+    lines: 'Hela djuralfabetet × 1',
+    backorder: [{ letter: 'A', ordered: 1, left: -1 }, { letter: 'Ö', ordered: 1, left: 0 }]
+  }, async function (message) {
+    sent.push(message);
+    return 'msg-2';
+  });
+  assert.equal(sent[0].to, 'kund@example.com');
+  assert.equal(sent[0].text.includes('Beställningsvara'), false);
+  assert.equal(sent[1].to, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[1].text.includes('Beställningsvara – längre leveranstid'), true);
+  assert.equal(sent[1].text.includes('A: lager kvar -1'), true);
+  assert.equal(sent[1].text.includes('Ö: lager kvar 0'), true);
+  if (previousPassword) process.env.SMTP_PASSWORD = previousPassword;
+  else delete process.env.SMTP_PASSWORD;
+  if (previousFrom) process.env.ORDER_FROM_EMAIL = previousFrom;
+  else delete process.env.ORDER_FROM_EMAIL;
+});
+
+test('admin stock stays closed without ADMIN_PASSWORD', async function () {
+  const previous = process.env.ADMIN_PASSWORD;
+  delete process.env.ADMIN_PASSWORD;
+  const handler = require('../api/lager');
+  const closed = mock();
+  await handler({ method: 'POST', body: { password: 'anything', counts: { A: 1 } } }, closed);
+  assert.equal(closed.statusCode, 503);
+  process.env.ADMIN_PASSWORD = 'test-admin';
+  const denied = mock();
+  await handler({ method: 'POST', body: { password: 'nope' } }, denied);
+  assert.equal(denied.statusCode, 401);
+  if (previous) process.env.ADMIN_PASSWORD = previous;
+  else delete process.env.ADMIN_PASSWORD;
 });
 
 function mock() {

@@ -36,6 +36,13 @@ function formatText(order) {
     '',
     'Stripe-session: ' + order.sessionId
   ];
+  const backorder = Array.isArray(order.backorder) ? order.backorder : [];
+  if (backorder.length) {
+    lines.push('', 'Beställningsvara – längre leveranstid');
+    backorder.forEach(function (item) {
+      lines.push(item.letter + ': lager kvar ' + item.left);
+    });
+  }
   return lines.join('\n');
 }
 
