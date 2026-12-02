@@ -151,6 +151,7 @@ test('the shop does not name Artform', function () {
       if (!/\.(html|js|json|css|svg|txt|md)$/.test(entry.name)) return;
       const text = fs.readFileSync(full, 'utf8');
       assert.equal(/artform/i.test(text), false, full);
+      assert.equal(/moms/i.test(text), false, full);
     });
   }
   walk(root);
@@ -164,6 +165,7 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(html.includes('podcast'), false);
   assert.equal(html.includes('https://klasholmgren.se'), false);
   assert.equal(/artform/i.test(html), false);
+  assert.equal(/moms/i.test(html), false);
   assert.equal(html.includes('djuralfabet.es'), false);
 });
 
