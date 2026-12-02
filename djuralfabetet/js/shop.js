@@ -182,8 +182,20 @@
     figure.className = 'tile';
     const img = document.createElement('img');
     img.alt = info && info.animal ? letter + ', ' + info.animal : 'Bokstav ' + letter;
-    if (info) img.src = '/images/letters/' + encodeURIComponent(info.file);
-    figure.appendChild(img);
+    img.width = 945;
+    img.height = 945;
+    if (info) {
+      const png = '/images/letters/' + encodeURIComponent(info.file);
+      const picture = document.createElement('picture');
+      const source = document.createElement('source');
+      source.type = 'image/webp';
+      source.srcset = png.replace(/\.png$/i, '.webp');
+      img.src = png;
+      picture.append(source, img);
+      figure.appendChild(picture);
+    } else {
+      figure.appendChild(img);
+    }
     const cap = document.createElement('figcaption');
     cap.textContent = letter;
     figure.appendChild(cap);
