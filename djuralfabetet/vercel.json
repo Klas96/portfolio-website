@@ -1,4 +1,12 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "djuralfabet.klasholmgren.se" }],
+      "destination": "https://djuralfabetet.se/:path*",
+      "statusCode": 308
+    }
+  ],
   "rewrites": [
     { "source": "/namn/:name", "destination": "/index.html" }
   ],
