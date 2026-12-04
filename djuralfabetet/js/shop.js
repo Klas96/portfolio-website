@@ -16,47 +16,78 @@
   const cartCount = document.querySelector('[data-cart-count]');
   const fullSetBtn = document.querySelector('#add-set');
 
-  const config = await fetch('/shop.config.json').then(function (r) { return r.json(); });
-  const catalogFile = await fetch('/letters.json').then(function (r) { return r.json(); });
-  const catalog = catalogFile.letters;
-  const byLetter = {};
-  catalog.forEach(function (item) { byLetter[item.letter] = item; });
-
+  let config = null;
+  let catalog = [];
+  let byLetter = {};
   let checkout = { open: false, message: 'Kassan öppnar snart' };
-  try {
-    checkout = await fetch('/api/checkout').then(function (r) { return r.json(); });
-  } catch (err) {
-    checkout = { open: false, message: 'Kassan öppnar snart' };
-  }
-
-  const testBanner = document.querySelector('#testlage');
-  if (testBanner && checkout.mode === 'test') testBanner.hidden = false;
-  const cancelled = document.querySelector('#avbruten');
-  if (cancelled && new URLSearchParams(location.search).get('avbruten') === '1') cancelled.hidden = false;
-
   let stockCounts = null;
-  try {
-    const stock = await fetch('/api/stock', { cache: 'no-store' }).then(function (r) { return r.json(); });
-    if (stock && stock.ok && stock.counts) stockCounts = stock.counts;
-  } catch (err) {
-    stockCounts = null;
-  }
+  let lettersReady = false;
+
+  const assetV = (function () {
+    try {
+      const script = document.currentScript;
+      if (script && script.src) {
+        const v = new URL(script.src, location.href).searchParams.get('v');
+        if (v) return v;
+      }
+    } catch (err) { /* version stays empty */ }
+    const link = document.querySelector('link[href*="letters.json"]');
+    const href = link && link.getAttribute('href');
+    if (!href) return '';
+    try {
+      return new URL(href, location.href).searchParams.get('v') || '';
+    } catch (err) {
+      return '';
+    }
+  })();
 
   const state = load();
   const incoming = readIncomingName();
   if (incoming) input.value = incoming;
-  render();
 
-  input.addEventListener('input', function () {
-    rememberName(input.value);
-    renderPreview();
-  });
+  input.addEventListener('input', onNameEdit);
+  input.addEventListener('compositionend', onNameEdit);
+  input.addEventListener('keyup', onNameEdit);
   input.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       event.preventDefault();
       addName();
     }
   });
+
+  const cancelled = document.querySelector('#avbruten');
+  if (cancelled && new URLSearchParams(location.search).get('avbruten') === '1') cancelled.hidden = false;
+
+  try { watchCheckout(); } catch (err) { /* checkout must not block the preview */ }
+  try { watchStock(); } catch (err) { /* stock must not block the preview */ }
+
+  const configPromise = fetch('/shop.config.json').then(function (response) {
+    if (!response.ok) throw new Error('config');
+    return response.json();
+  });
+
+  try {
+    const lettersResponse = await fetch(lettersUrl(), { cache: 'no-store' });
+    if (!lettersResponse.ok) throw new Error('letters');
+    const catalogFile = await lettersResponse.json();
+    catalog = catalogFile.letters || [];
+    catalog.forEach(function (item) { byLetter[item.letter] = item; });
+    lettersReady = true;
+    renderPreview();
+  } catch (err) {
+    return;
+  }
+
+  try {
+    config = await configPromise;
+  } catch (err) {
+    return;
+  }
+
+  const testBanner = document.querySelector('#testlage');
+  if (testBanner && checkout.mode === 'test') testBanner.hidden = false;
+  render();
+
   addBtn.addEventListener('click', addName);
   fullSetBtn.addEventListener('click', function () {
     if (state.fullSet) {
@@ -76,6 +107,51 @@
     if (event.key === 'Escape' && !drawer.hidden) closeCart();
   });
   if (location.hash === '#korgen') openCart();
+
+  function onNameEdit() {
+    rememberName(input.value);
+    if (lettersReady) renderPreview();
+  }
+
+  function lettersUrl() {
+    return assetV ? '/letters.json?v=' + encodeURIComponent(assetV) : '/letters.json';
+  }
+
+  function fetchJson(url, timeoutMs) {
+    const opts = { cache: 'no-store' };
+    let timer = null;
+    try {
+      const ctrl = new AbortController();
+      timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+      opts.signal = ctrl.signal;
+    } catch (err) { /* fetch still runs if abort is unavailable */ }
+    return fetch(url, opts).then(function (response) {
+      if (!response.ok) throw new Error('http');
+      return response.json();
+    }).finally(function () {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  function watchCheckout() {
+    fetchJson('/api/checkout', 4000).then(function (data) {
+      if (!data || typeof data.open !== 'boolean') return;
+      checkout = data;
+      const banner = document.querySelector('#testlage');
+      if (banner && checkout.mode === 'test') banner.hidden = false;
+      if (config && lettersReady) renderCart();
+    }).catch(function () {});
+  }
+
+  function watchStock() {
+    fetchJson('/api/stock', 4000).then(function (stock) {
+      if (!stock || stock.ok !== true || !stock.counts) return;
+      stockCounts = stock.counts;
+      if (!lettersReady) return;
+      paintStock();
+      if (config) renderCart();
+    }).catch(function () {});
+  }
 
   function load() {
     try {
@@ -128,6 +204,7 @@
   }
 
   function addName() {
+    if (!lettersReady || !config) return;
     const parsed = window.Shop.parseName(input.value);
     if (!parsed.letters.length) {
       say('Skriv minst en bokstav.');

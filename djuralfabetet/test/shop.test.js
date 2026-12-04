@@ -635,6 +635,190 @@ test('checkout keeps shipping, phone, and the test banner rule', function () {
   assert.equal(orders.includes('Momsbefriad enligt småföretagarundantaget'), true);
 });
 
+test('name preview does not wait for checkout or stock', async function () {
+  const vm = require('vm');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
+  assert.equal(version, '20261204b');
+  assert.equal(index.includes('src="/js/shop.js"'), false);
+  assert.equal(index.includes('src="/js/shop-logic.js"'), false);
+  assert.equal(index.includes('/js/shop-logic.js?v=' + version), true);
+  assert.equal(index.includes('/letters.json?v=' + version), true);
+  assert.equal(index.includes('src="/js/shop.js?v=' + version + '"'), true);
+
+  const shopSrc = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const inputAt = shopSrc.indexOf("addEventListener('input'");
+  const compositionAt = shopSrc.indexOf("addEventListener('compositionend'");
+  const keyupAt = shopSrc.indexOf("addEventListener('keyup'");
+  const awaitAt = shopSrc.search(/\bawait\b/);
+  assert.equal(inputAt > 0 && inputAt < awaitAt, true);
+  assert.equal(compositionAt > 0 && compositionAt < awaitAt, true);
+  assert.equal(keyupAt > 0 && keyupAt < awaitAt, true);
+
+  function node() {
+    const el = {
+      children: [],
+      childElementCount: 0,
+      hidden: false,
+      value: '',
+      textContent: '',
+      className: '',
+      disabled: false,
+      style: {},
+      classList: { add() {}, remove() {} },
+      _listeners: {},
+      addEventListener(type, fn) {
+        (el._listeners[type] = el._listeners[type] || []).push(fn);
+      },
+      dispatch(type, event) {
+        (el._listeners[type] || []).forEach(function (fn) {
+          fn(Object.assign({ preventDefault() {}, target: el, key: '' }, event));
+        });
+      },
+      replaceChildren() {
+        el.children.length = 0;
+        el.childElementCount = 0;
+      },
+      appendChild(child) {
+        el.children.push(child);
+        el.childElementCount = el.children.length;
+        return child;
+      },
+      append() {
+        for (let i = 0; i < arguments.length; i++) el.appendChild(arguments[i]);
+      },
+      setAttribute() {},
+      getAttribute() { return null; },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      focus() {}
+    };
+    return el;
+  }
+
+  const known = {};
+  ['#namn', '#preview', '#skipped', '#add-name', '#grid', '#korgen', '#cart-body', '#dock-count', '#dock-total', '#open-cart', '#close-cart', '#kassa-status', '#add-set', '#avbruten', '#testlage', '[data-cart-count]'].forEach(function (sel) {
+    known[sel] = node();
+  });
+  const document = {
+    body: node(),
+    currentScript: { src: 'https://djuralfabetet.se/js/shop.js?v=' + version },
+    querySelector(sel) { return known[sel] || null; },
+    querySelectorAll() { return []; },
+    createElement(tag) {
+      const el = node();
+      el.tag = tag;
+      return el;
+    },
+    createTextNode(value) {
+      const el = node();
+      el.textContent = String(value);
+      return el;
+    },
+    addEventListener() {}
+  };
+  const slots = {};
+  function fetch(url) {
+    const target = String(url);
+    return new Promise(function (resolve) {
+      const key = target.indexOf('/api/checkout') !== -1 ? 'checkout'
+        : target.indexOf('/api/stock') !== -1 ? 'stock'
+        : target.indexOf('letters.json') !== -1 ? 'letters'
+        : target.indexOf('shop.config.json') !== -1 ? 'config'
+        : '';
+      assert.equal(key !== '', true, target);
+      slots[key] = { url: target, resolve: resolve };
+    });
+  }
+  const loc = { href: 'https://djuralfabetet.se/', search: '', pathname: '/', hash: '' };
+  const sandbox = {
+    document: document,
+    fetch: fetch,
+    AbortController: AbortController,
+    setTimeout: setTimeout,
+    clearTimeout: clearTimeout,
+    URL: URL,
+    URLSearchParams: URLSearchParams,
+    console: console,
+    localStorage: { getItem() { return null; }, setItem() {} },
+    location: loc,
+    history: { replaceState() {} },
+    Shop: Shop
+  };
+  sandbox.window = sandbox;
+  sandbox.JSON = JSON;
+  sandbox.Object = Object;
+  sandbox.Array = Array;
+  sandbox.Error = Error;
+  sandbox.Promise = Promise;
+  sandbox.encodeURIComponent = encodeURIComponent;
+  sandbox.Number = Number;
+  sandbox.String = String;
+  vm.runInNewContext(shopSrc, sandbox, { filename: 'shop.js' });
+
+  const input = known['#namn'];
+  assert.equal(input._listeners.input.length, 1);
+  assert.equal(input._listeners.compositionend.length, 1);
+  assert.equal(input._listeners.keyup.length, 1);
+  assert.equal(Boolean(slots.checkout), true);
+  assert.equal(Boolean(slots.stock), true);
+  assert.equal(slots.letters.url.includes('/letters.json?v=' + version), true);
+
+  input.value = 'KLARA';
+  input.dispatch('input');
+  input.dispatch('compositionend');
+  input.dispatch('keyup');
+  assert.equal(tileLetters().length, 0);
+
+  slots.letters.resolve(jsonResponse(true, { letters: catalog }));
+  await flush();
+  assert.deepEqual(tileLetters(), ['K', 'L', 'A', 'R', 'A']);
+  assert.equal(tilePhotos().every(function (src) { return src.includes('/images/letter-photos/') && src.includes('-600.jpg'); }), true);
+
+  slots.checkout.resolve(jsonResponse(false, {}));
+  slots.stock.resolve(jsonResponse(false, {}));
+  await flush();
+  assert.deepEqual(tileLetters(), ['K', 'L', 'A', 'R', 'A']);
+
+  slots.config.resolve(jsonResponse(true, config));
+  await flush();
+  assert.deepEqual(tileLetters(), ['K', 'L', 'A', 'R', 'A']);
+
+  function tileLetters() {
+    return known['#preview'].children.filter(function (child) {
+      return child.className === 'tile';
+    }).map(function (tile) {
+      const cap = tile.children.filter(function (child) { return child.tag === 'figcaption'; })[0];
+      return cap ? cap.textContent : '';
+    });
+  }
+
+  function tilePhotos() {
+    const srcs = [];
+    known['#preview'].children.forEach(function (tile) {
+      tile.children.forEach(function (child) {
+        (child.children || []).forEach(function (inner) {
+          if (inner.tag === 'img' && inner.src) srcs.push(inner.src);
+        });
+        if (child.tag === 'img' && child.src) srcs.push(child.src);
+      });
+    });
+    return srcs;
+  }
+
+  function jsonResponse(ok, body) {
+    return { ok: ok, status: ok ? 200 : 503, json() { return Promise.resolve(body); } };
+  }
+
+  function flush() {
+    return new Promise(function (resolve) { setImmediate(resolve); }).then(function () {
+      return new Promise(function (resolve) { setImmediate(resolve); });
+    }).then(function () {
+      return new Promise(function (resolve) { setImmediate(resolve); });
+    });
+  }
+});
+
 function mock() {
   return {
     statusCode: 200,
