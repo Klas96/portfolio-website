@@ -191,6 +191,8 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(html.includes('djuralfabet.es'), false);
   assert.equal(html.includes('djuralfabet.se'), false);
   assert.equal(html.includes('hej@djuralfabetet.se'), true);
+  assert.equal(html.includes('https://www.etsy.com/shop/Djuralfabetet'), true);
+  assert.equal(html.includes('Finns också på Etsy'), true);
   assert.equal(html.includes('djuralfabet@klasholmgren.se'), false);
   const pages = {
     'index.html': 'https://djuralfabetet.se/',
@@ -248,6 +250,7 @@ test('homepage shows the product photos without lazy-loading the hero', function
   assert.equal(heroWebp.size < 250 * 1024, true);
   assert.equal(index.includes('hej@djuralfabetet.se'), true);
   assert.equal(index.includes('1 895 kr'), true);
+  assert.equal(index.split('https://www.etsy.com/shop/Djuralfabetet').length - 1, 2);
 });
 
 test('checkout stays closed without the test key and ignores the live key', async function () {
