@@ -1,17 +1,12 @@
 const { buildOrder, publicOrigin } = require('../js/shop-logic');
 const { compactQty } = require('../lib/stock');
+const { stripeConfig } = require('../lib/stripe-mode');
 const config = require('../shop.config.json');
 const catalog = require('../letters.json');
 
-function testKey() {
-  const key = process.env.STRIPE_SECRET_KEY_TEST || '';
-  return key.startsWith('sk_test_') ? key : '';
-}
-
-function checkoutStatus() {
-  const key = testKey();
-  if (!key) return { ok: true, open: false, message: 'Kassan öppnar snart' };
-  return { ok: true, open: true, mode: 'test', message: null };
+function checkoutStatus(stripe) {
+  if (!stripe.key) return { ok: true, open: false, message: 'Kassan öppnar snart' };
+  return { ok: true, open: true, mode: stripe.mode, message: null };
 }
 
 function requestOrigin(req) {
@@ -29,16 +24,17 @@ function readBody(req) {
 }
 
 async function handler(req, res) {
+  const stripeSettings = stripeConfig();
   try {
     if (req.method === 'GET') {
-      res.status(200).json(checkoutStatus());
+      res.status(200).json(checkoutStatus(stripeSettings));
       return;
     }
     if (req.method !== 'POST') {
       res.status(405).json({ ok: false, message: 'Metod stöds inte.' });
       return;
     }
-    const state = checkoutStatus();
+    const state = checkoutStatus(stripeSettings);
     if (!state.open) {
       res.status(503).json({ ok: false, code: 'checkout_closed', message: 'Kassan öppnar snart' });
       return;
@@ -59,7 +55,7 @@ async function handler(req, res) {
     }
 
     const Stripe = require('stripe');
-    const stripe = new Stripe(testKey());
+    const stripe = new Stripe(stripeSettings.key);
     const origin = requestOrigin(req);
     const countries = order.region === 'sweden'
       ? config.shipping.swedenCountries
