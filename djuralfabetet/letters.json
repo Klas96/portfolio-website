@@ -4,175 +4,204 @@
       "order": 1,
       "letter": "A",
       "animal": "anka",
-      "file": "A.png"
+      "file": "A.png",
+      "photo": "01_A_anka"
     },
     {
       "order": 2,
       "letter": "B",
       "animal": "björn",
-      "file": "B.png"
+      "file": "B.png",
+      "photo": "02_B_bjoern"
     },
     {
       "order": 3,
       "letter": "C",
       "animal": "chinchilla",
-      "file": "C.png"
+      "file": "C.png",
+      "photo": "03_C_chinchilla"
     },
     {
       "order": 4,
       "letter": "D",
       "animal": "delfin",
-      "file": "D.png"
+      "file": "D.png",
+      "photo": "04_D_delfin"
     },
     {
       "order": 5,
       "letter": "E",
       "animal": "elefant",
-      "file": "E.png"
+      "file": "E.png",
+      "photo": "05_E_elefant"
     },
     {
       "order": 6,
       "letter": "F",
       "animal": "fisk",
-      "file": "F.png"
+      "file": "F.png",
+      "photo": "06_F_fisk"
     },
     {
       "order": 7,
       "letter": "G",
       "animal": "giraff",
-      "file": "G.png"
+      "file": "G.png",
+      "photo": "07_G_giraff"
     },
     {
       "order": 8,
       "letter": "H",
       "animal": "häst",
-      "file": "H.png"
+      "file": "H.png",
+      "photo": "08_H_haest"
     },
     {
       "order": 9,
       "letter": "I",
       "animal": "igelkott",
-      "file": "I.png"
+      "file": "I.png",
+      "photo": "09_I_igelkott"
     },
     {
       "order": 10,
       "letter": "J",
       "animal": "jaguar",
-      "file": "J.png"
+      "file": "J.png",
+      "photo": "10_J_jaguar"
     },
     {
       "order": 11,
       "letter": "K",
       "animal": "katt",
-      "file": "K.png"
+      "file": "K.png",
+      "photo": "11_K_katt"
     },
     {
       "order": 12,
       "letter": "L",
       "animal": "lejon",
-      "file": "L.png"
+      "file": "L.png",
+      "photo": "12_L_lejon"
     },
     {
       "order": 13,
       "letter": "M",
       "animal": "mus",
-      "file": "M.png"
+      "file": "M.png",
+      "photo": "13_M_mus"
     },
     {
       "order": 14,
       "letter": "N",
       "animal": "nyckelpiga",
-      "file": "N.png"
+      "file": "N.png",
+      "photo": "14_N_nyckelpiga"
     },
     {
       "order": 15,
       "letter": "O",
       "animal": "orm",
-      "file": "O.png"
+      "file": "O.png",
+      "photo": "15_O_orm"
     },
     {
       "order": 16,
       "letter": "P",
       "animal": "pingvin",
-      "file": "P.png"
+      "file": "P.png",
+      "photo": "16_P_pingvin"
     },
     {
       "order": 17,
       "letter": "Q",
       "animal": "quokka",
-      "file": "Q.png"
+      "file": "Q.png",
+      "photo": "17_Q_quokka"
     },
     {
       "order": 18,
       "letter": "R",
       "animal": "räv",
-      "file": "R.png"
+      "file": "R.png",
+      "photo": "18_R_raev"
     },
     {
       "order": 19,
       "letter": "S",
       "animal": "säl",
-      "file": "S.png"
+      "file": "S.png",
+      "photo": "19_S_sael"
     },
     {
       "order": 20,
       "letter": "T",
       "animal": "tiger",
-      "file": "T.png"
+      "file": "T.png",
+      "photo": "20_T_tiger"
     },
     {
       "order": 21,
       "letter": "U",
       "animal": "uggla",
-      "file": "U.png"
+      "file": "U.png",
+      "photo": "21_U_uggla"
     },
     {
       "order": 22,
       "letter": "V",
       "animal": "val",
-      "file": "V.png"
+      "file": "V.png",
+      "photo": "22_V_val"
     },
     {
       "order": 23,
       "letter": "W",
       "animal": "wallaby",
-      "file": "W.png"
+      "file": "W.png",
+      "photo": "23_W_wallaby"
     },
     {
       "order": 24,
       "letter": "X",
       "animal": "xenopus",
-      "file": "X.png"
+      "file": "X.png",
+      "photo": "24_X_xenopus"
     },
     {
       "order": 25,
       "letter": "Y",
       "animal": "yorkshireterrier",
-      "file": "Y.png"
+      "file": "Y.png",
+      "photo": "25_Y_yorkshireterrier"
     },
     {
       "order": 26,
       "letter": "Z",
       "animal": "zebra",
-      "file": "Z.png"
+      "file": "Z.png",
+      "photo": "26_Z_zebra"
     },
     {
       "order": 27,
       "letter": "Å",
       "animal": "åsna",
-      "file": "Å.png"
+      "file": "Å.png",
+      "photo": "27_AO_aosna"
     },
     {
       "order": 28,
       "letter": "Ä",
       "animal": "älg",
-      "file": "Ä.png"
+      "file": "Ä.png",
+      "photo": "28_AE_aelg"
     },
     {
       "order": 29,
       "letter": "Ö",
       "animal": "örn",
-      "file": "Ö.png"
+      "file": "Ö.png",
+      "photo": "29_OE_oern"
     }
   ]
 }
