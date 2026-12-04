@@ -6,7 +6,7 @@
     <atom:link href="https://klasholmgren.se/podcast.xml" rel="self" type="application/rss+xml"/>
     <description>Varje vecka: vilka projekt Klas har jobbat med och vad som är på gång härnäst.</description>
     <language>sv</language>
-    <lastBuildDate>Fri, 27 Nov 2026 12:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 04 Dec 2026 12:00:00 +0000</lastBuildDate>
     <itunes:author>Klas Holmgren</itunes:author>
     <itunes:summary>Varje vecka: vilka projekt Klas har jobbat med och vad som är på gång härnäst.</itunes:summary>
     <itunes:explicit>false</itunes:explicit>
@@ -22,6 +22,16 @@
       <title>Klas Veckologg</title>
       <link>https://klasholmgren.se/podcast.html</link>
     </image>
+    <item>
+      <title>Vecka 49, 4 december 2026</title>
+      <description>Djuralfabetet-butiken landade på egen sajt den här veckan, mitt i en vanlig Jeppesenvecka med Irmas 25-årsdag och socialdans. Nästa vecka är tehuset, Toastmasters och Grease. Sen Lyko i Göteborg, Notch jobbannons och lite AI-nyheter.</description>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <guid isPermaLink="true">https://klasholmgren.se/static/podcast/2026-12-04-vecka-49-4-december-2026.mp3</guid>
+      <link>https://klasholmgren.se/static/podcast/2026-12-04-vecka-49-4-december-2026.mp3</link>
+      <enclosure url="https://klasholmgren.se/static/podcast/2026-12-04-vecka-49-4-december-2026.mp3" length="7240768" type="audio/mpeg"/>
+      <itunes:summary>Djuralfabetet-butiken landade på egen sajt den här veckan, mitt i en vanlig Jeppesenvecka med Irmas 25-årsdag och socialdans. Nästa vecka är tehuset, Toastmasters och Grease. Sen Lyko i Göteborg, Notch jobbannons och lite AI-nyheter.</itunes:summary>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>Vecka 48, 27 november 2026</title>
       <description>En tyst vecka i repona efter förra helgens Echoes-jobb, och en vanlig Jeppesenvecka med Toastmasters, dansföreningen och första advent. Nästa vecka ligger tehuset kvar öppet, Irma fyller 25 och golvet på Forum ska oljas. Volvo bromsar i Göteborg medan lastbilarna drar, och i världen bevisar agenter kvantkretsar.</description>
