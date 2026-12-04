@@ -210,6 +210,32 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(JSON.stringify(vercel).includes('djuralfabetet.se'), false);
 });
 
+test('homepage shows the product photos without lazy-loading the hero', function () {
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const heroAlt = 'Namnet KLARA lagt med träbokstäver från Djuralfabetet';
+  const setAlt = 'Alla 29 träbokstäver, A till Ö, utlagda på en mörk filt';
+  assert.equal(index.includes('property="og:image" content="https://djuralfabetet.se/images/photos/klara-1280.jpg"'), true);
+  assert.equal(index.includes('property="og:image:alt" content="' + heroAlt + '"'), true);
+  assert.equal(index.includes('alt="' + heroAlt + '"'), true);
+  assert.equal(index.includes('alt="' + setAlt + '"'), true);
+  assert.equal(index.includes('id="alla-rubrik">Hela alfabetet A–Ö'), true);
+  assert.equal(index.includes('rel="preload" as="image"'), true);
+  const hero = index.slice(index.indexOf('class="frame hero"'), index.indexOf('class="intro"'));
+  const alphabet = index.slice(index.indexOf('class="section alphabet-photo"'), index.indexOf('class="offer"'));
+  assert.equal(hero.includes('loading="lazy"'), false);
+  assert.equal(hero.includes('fetchpriority="high"'), true);
+  assert.equal(hero.includes('type="image/webp"'), true);
+  assert.equal(hero.includes('klara-1280.jpg'), true);
+  assert.equal(alphabet.includes('loading="lazy"'), true);
+  assert.equal(alphabet.includes('type="image/webp"'), true);
+  assert.equal(alphabet.includes('alla-720.jpg'), true);
+  ['klara-640.webp', 'klara-1800.jpg', 'alla-480.webp', 'alla-1200.jpg'].forEach(function (file) {
+    assert.equal(fs.existsSync(path.join(root, 'images', 'photos', file)), true, file);
+  });
+  assert.equal(index.includes('hej@djuralfabetet.se'), true);
+  assert.equal(index.includes('1 895 kr'), true);
+});
+
 test('checkout stays closed without the test key and ignores the live key', async function () {
   const previousLive = process.env.STRIPE_SECRET_KEY;
   const previousTest = process.env.STRIPE_SECRET_KEY_TEST;
