@@ -185,6 +185,16 @@ test('letter picker uses the photographed letters', function () {
   });
   assert.equal(fs.existsSync(path.join(root, 'images', 'letters', 'K.png')), true);
   assert.equal(fs.existsSync(path.join(root, 'images', 'letters', 'Ö.png')), true);
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const start = index.indexOf('letter-strip quartet');
+  const quartet = index.slice(start, index.indexOf('id="set-rubrik"', start));
+  assert.equal(quartet.includes('/images/letters/'), false);
+  ['11_K_katt', '12_L_lejon', '28_AE_aelg', '29_OE_oern'].forEach(function (name) {
+    assert.equal(quartet.includes('/images/letter-photos/' + name + '-600.webp 600w'), true, name);
+    assert.equal(quartet.includes('/images/letter-photos/' + name + '-1200.jpg 1200w'), true, name);
+  });
+  assert.equal(quartet.includes('K som katt – träbokstav, foto'), true);
+  assert.equal(quartet.includes('Ö som örn – träbokstav, foto'), true);
 });
 
 test('the shop does not name Artform', function () {
