@@ -1,6 +1,7 @@
 const { recordPaidOrder } = require('../lib/orders');
 const { saleDeltas } = require('../lib/stock');
 const { commitSale } = require('../lib/stock-store');
+const { stripeConfig } = require('../lib/stripe-mode');
 
 async function rawBody(req) {
   if (Buffer.isBuffer(req.rawBody)) return req.rawBody;
@@ -35,20 +36,19 @@ async function handler(req, res) {
     res.status(405).json({ ok: false, message: 'Metod stöds inte.' });
     return;
   }
-  const key = process.env.STRIPE_SECRET_KEY_TEST || '';
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET_TEST || '';
-  if (!key.startsWith('sk_test_') || !webhookSecret) {
+  const settings = stripeConfig();
+  if (!settings.key || !settings.webhookSecret) {
     res.status(503).json({ ok: false, message: 'Webhook är inte konfigurerad.' });
     return;
   }
 
   const Stripe = require('stripe');
-  const stripe = new Stripe(key);
+  const stripe = new Stripe(settings.key);
   const signature = req.headers['stripe-signature'] || (req.headers.get && req.headers.get('stripe-signature'));
   let event;
   try {
     const payload = await rawBody(req);
-    event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+    event = stripe.webhooks.constructEvent(payload, signature, settings.webhookSecret);
   } catch (err) {
     console.error('WEBHOOK_SIGNATURE', err.message);
     res.status(400).json({ ok: false, message: 'Webhook-signaturen stämmer inte.' });

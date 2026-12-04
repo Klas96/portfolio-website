@@ -256,6 +256,8 @@ test('homepage shows the product photos without lazy-loading the hero', function
 test('checkout stays closed without the test key and ignores the live key', async function () {
   const previousLive = process.env.STRIPE_SECRET_KEY;
   const previousTest = process.env.STRIPE_SECRET_KEY_TEST;
+  const previousEnv = process.env.VERCEL_ENV;
+  delete process.env.VERCEL_ENV;
   process.env.STRIPE_SECRET_KEY = 'sk_live_should_not_be_used';
   delete process.env.STRIPE_SECRET_KEY_TEST;
   const handler = require('../api/checkout');
@@ -286,6 +288,8 @@ test('checkout stays closed without the test key and ignores the live key', asyn
   else delete process.env.STRIPE_SECRET_KEY;
   if (previousTest) process.env.STRIPE_SECRET_KEY_TEST = previousTest;
   else delete process.env.STRIPE_SECRET_KEY_TEST;
+  if (previousEnv) process.env.VERCEL_ENV = previousEnv;
+  else delete process.env.VERCEL_ENV;
 });
 
 test('webhook rejects a bad signature and accepts a pending event', async function () {
@@ -296,6 +300,8 @@ test('webhook rejects a bad signature and accepts a pending event', async functi
   const previousWebhook = process.env.STRIPE_WEBHOOK_SECRET;
   const previousTest = process.env.STRIPE_SECRET_KEY_TEST;
   const previousTestWebhook = process.env.STRIPE_WEBHOOK_SECRET_TEST;
+  const previousEnv = process.env.VERCEL_ENV;
+  delete process.env.VERCEL_ENV;
   process.env.STRIPE_SECRET_KEY = 'sk_live_should_not_be_used';
   process.env.STRIPE_WEBHOOK_SECRET = secret;
   delete process.env.STRIPE_SECRET_KEY_TEST;
@@ -338,6 +344,8 @@ test('webhook rejects a bad signature and accepts a pending event', async functi
   else delete process.env.STRIPE_SECRET_KEY_TEST;
   if (previousTestWebhook) process.env.STRIPE_WEBHOOK_SECRET_TEST = previousTestWebhook;
   else delete process.env.STRIPE_WEBHOOK_SECRET_TEST;
+  if (previousEnv) process.env.VERCEL_ENV = previousEnv;
+  else delete process.env.VERCEL_ENV;
 });
 
 test('paid order is kept when the SMTP password is missing', async function () {
@@ -485,6 +493,104 @@ test('admin stock stays closed without ADMIN_PASSWORD', async function () {
   assert.equal(denied.statusCode, 401);
   if (previous) process.env.ADMIN_PASSWORD = previous;
   else delete process.env.ADMIN_PASSWORD;
+});
+
+test('production uses live Stripe only when the live key and webhook secret are both set', async function () {
+  const saved = {
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    STRIPE_SECRET_KEY_TEST: process.env.STRIPE_SECRET_KEY_TEST,
+    STRIPE_WEBHOOK_SECRET_TEST: process.env.STRIPE_WEBHOOK_SECRET_TEST,
+    VERCEL_ENV: process.env.VERCEL_ENV
+  };
+  const logs = [];
+  const original = console.log;
+  console.log = function () {
+    logs.push(Array.from(arguments).join(' '));
+    original.apply(console, arguments);
+  };
+  const liveKey = 'sk_live_example_key';
+  const liveSecret = 'whsec_live_example';
+  const testSecret = 'whsec_test_example';
+  try {
+    process.env.VERCEL_ENV = 'production';
+    process.env.STRIPE_SECRET_KEY = liveKey;
+    process.env.STRIPE_WEBHOOK_SECRET = liveSecret;
+    process.env.STRIPE_SECRET_KEY_TEST = 'sk_test_123';
+    process.env.STRIPE_WEBHOOK_SECRET_TEST = testSecret;
+    const checkout = require('../api/checkout');
+    const live = mock();
+    await checkout({ method: 'GET', headers: {} }, live);
+    assert.equal(live.body.open, true);
+    assert.equal(live.body.mode, 'live');
+
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    const fallback = mock();
+    await checkout({ method: 'GET', headers: {} }, fallback);
+    assert.equal(fallback.body.mode, 'test');
+
+    process.env.STRIPE_WEBHOOK_SECRET = liveSecret;
+    process.env.VERCEL_ENV = 'preview';
+    const preview = mock();
+    await checkout({ method: 'GET', headers: {} }, preview);
+    assert.equal(preview.body.mode, 'test');
+
+    process.env.VERCEL_ENV = 'production';
+    const Stripe = require('stripe');
+    const stripe = new Stripe(liveKey);
+    const webhook = require('../api/webhook');
+    const payload = JSON.stringify({
+      id: 'evt_live_pending',
+      type: 'checkout.session.completed',
+      data: { object: { id: 'cs_live_pending', payment_status: 'unpaid' } }
+    });
+    const liveHeader = stripe.webhooks.generateTestHeaderString({ payload: payload, secret: liveSecret });
+    const accepted = mock();
+    await webhook({
+      method: 'POST',
+      headers: { 'stripe-signature': liveHeader },
+      rawBody: Buffer.from(payload)
+    }, accepted);
+    assert.equal(accepted.statusCode, 200);
+    assert.equal(accepted.body.pending, true);
+
+    const testHeader = stripe.webhooks.generateTestHeaderString({ payload: payload, secret: testSecret });
+    const rejected = mock();
+    await webhook({
+      method: 'POST',
+      headers: { 'stripe-signature': testHeader },
+      rawBody: Buffer.from(payload)
+    }, rejected);
+    assert.equal(rejected.statusCode, 400);
+
+    const joined = logs.join('\n');
+    assert.equal(joined.includes('STRIPE_MODE live'), true);
+    assert.equal(joined.includes('STRIPE_MODE test'), true);
+    assert.equal(joined.includes(liveKey), false);
+    assert.equal(joined.includes('whsec'), false);
+    assert.equal(joined.includes(liveSecret), false);
+    assert.equal(joined.includes(testSecret), false);
+  } finally {
+    console.log = original;
+    Object.keys(saved).forEach(function (name) {
+      if (saved[name]) process.env[name] = saved[name];
+      else delete process.env[name];
+    });
+  }
+});
+
+test('checkout keeps shipping, phone, and the test banner rule', function () {
+  const checkout = fs.readFileSync(path.join(root, 'api', 'checkout.js'), 'utf8');
+  const shop = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const orders = fs.readFileSync(path.join(root, 'lib', 'orders.js'), 'utf8');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.equal(checkout.includes('shipping_address_collection'), true);
+  assert.equal(checkout.includes('phone_number_collection'), true);
+  assert.equal(checkout.includes('automatic_tax'), false);
+  assert.equal(/moms/i.test(checkout), false);
+  assert.equal(shop.includes("checkout.mode === 'test'"), true);
+  assert.equal(index.includes('id="testlage" hidden'), true);
+  assert.equal(orders.includes('Momsbefriad enligt småföretagarundantaget'), true);
 });
 
 function mock() {
