@@ -220,10 +220,24 @@
     const figure = document.createElement('figure');
     figure.className = 'tile';
     const img = document.createElement('img');
-    img.alt = info && info.animal ? letter + ', ' + info.animal : 'Bokstav ' + letter;
-    img.width = 945;
-    img.height = 945;
-    if (info) {
+    img.alt = info && info.animal ? letter + ' som ' + info.animal + ' – träbokstav, foto' : 'Bokstav ' + letter;
+    img.width = 1200;
+    img.height = 1200;
+    img.decoding = 'async';
+    if (info && info.photo) {
+      const base = '/images/letter-photos/' + info.photo;
+      const sizes = '(min-width: 980px) 12rem, (min-width: 720px) 28vw, 45vw';
+      const picture = document.createElement('picture');
+      const source = document.createElement('source');
+      source.type = 'image/webp';
+      source.srcset = base + '-600.webp 600w, ' + base + '-1200.webp 1200w';
+      source.sizes = sizes;
+      img.src = base + '-600.jpg';
+      img.srcset = base + '-600.jpg 600w, ' + base + '-1200.jpg 1200w';
+      img.sizes = sizes;
+      picture.append(source, img);
+      figure.appendChild(picture);
+    } else if (info) {
       const png = '/images/letters/' + encodeURIComponent(info.file);
       const picture = document.createElement('picture');
       const source = document.createElement('source');

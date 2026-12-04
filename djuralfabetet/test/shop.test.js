@@ -160,6 +160,33 @@ test('catalog has all 29 letters including Å Ä Ö and V val', function () {
   assert.equal(catalog.find(function (item) { return item.letter === 'Ö'; }).animal, 'örn');
 });
 
+test('letter picker uses the photographed letters', function () {
+  const shop = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  assert.equal(shop.includes("letter + ' som ' + info.animal + ' – träbokstav, foto'"), true);
+  assert.equal(shop.includes("'/images/letter-photos/' + info.photo"), true);
+  assert.equal(shop.includes('-600.webp 600w, '), true);
+  assert.equal(shop.includes('-1200.jpg 1200w'), true);
+  const expected = {
+    A: '01_A_anka',
+    'Å': '27_AO_aosna',
+    'Ä': '28_AE_aelg',
+    'Ö': '29_OE_oern'
+  };
+  catalog.forEach(function (item) {
+    assert.equal(/^[A-Za-z0-9_-]+$/.test(item.photo), true, item.letter);
+    ['-600.webp', '-600.jpg', '-1200.webp', '-1200.jpg'].forEach(function (suffix) {
+      const file = path.join(root, 'images', 'letter-photos', item.photo + suffix);
+      assert.equal(fs.existsSync(file), true, file);
+      assert.equal(fs.statSync(file).size > 1000, true, file);
+    });
+  });
+  Object.keys(expected).forEach(function (letter) {
+    assert.equal(catalog.find(function (item) { return item.letter === letter; }).photo, expected[letter]);
+  });
+  assert.equal(fs.existsSync(path.join(root, 'images', 'letters', 'K.png')), true);
+  assert.equal(fs.existsSync(path.join(root, 'images', 'letters', 'Ö.png')), true);
+});
+
 test('the shop does not name Artform', function () {
   function walk(dir) {
     fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
