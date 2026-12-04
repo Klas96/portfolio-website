@@ -251,10 +251,10 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
 
 test('homepage shows the product photos without lazy-loading the hero', function () {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const heroAlt = 'Alla 29 träbokstäver från Djuralfabetet på vit bakgrund';
+  const heroAlt = 'Träbokstäver som stavar DJUR ALFABET på vit bakgrund';
   const nameAlt = 'Namnet KLARA lagt med träbokstäver från Djuralfabetet på vit bakgrund';
   const setAlt = 'Alla 29 träbokstäver, A till Ö, på vit bakgrund';
-  assert.equal(index.includes('property="og:image" content="https://djuralfabetet.se/images/photos/hero-vit-1280.jpg"'), true);
+  assert.equal(index.includes('property="og:image" content="https://djuralfabetet.se/images/photos/djuralfabet-vit-1280.jpg"'), true);
   assert.equal(index.includes('property="og:image:width" content="1280"'), true);
   assert.equal(index.includes('property="og:image:height" content="720"'), true);
   assert.equal(index.includes('property="og:image:alt" content="' + heroAlt + '"'), true);
@@ -271,9 +271,9 @@ test('homepage shows the product photos without lazy-loading the hero', function
   assert.equal(hero.includes('fetchpriority="high"'), true);
   assert.equal(hero.includes('type="image/webp"'), true);
   assert.equal(hero.includes('width="2400" height="1350"'), true);
-  assert.equal(hero.includes('hero-vit-2400.webp'), true);
+  assert.equal(hero.includes('djuralfabet-vit-2400.webp'), true);
+  assert.equal(hero.includes('hero-vit-'), false);
   assert.equal(hero.includes('klara-'), false);
-  assert.equal(hero.includes('djuralfabet-'), false);
   assert.equal(name.includes('loading="lazy"'), true);
   assert.equal(name.includes('klara-vit-1280.jpg'), true);
   assert.equal(name.includes('width="2400" height="1350"'), true);
@@ -281,13 +281,14 @@ test('homepage shows the product photos without lazy-loading the hero', function
   assert.equal(alphabet.includes('type="image/webp"'), true);
   assert.equal(alphabet.includes('width="1500" height="1250"'), true);
   assert.equal(alphabet.includes('alla-vit-720.jpg'), true);
-  assert.equal(index.includes('/images/photos/djuralfabet-'), false);
+  assert.equal(index.includes('/images/photos/hero-vit-'), false);
+  assert.equal(index.includes('/images/photos/djuralfabet-vit-'), true);
   assert.equal(/\/images\/photos\/klara-\d/.test(index), false);
   assert.equal(/\/images\/photos\/alla-\d/.test(index), false);
-  ['hero-vit-640.webp', 'hero-vit-1800.webp', 'hero-vit-2400.jpg', 'klara-vit-640.webp', 'alla-vit-480.webp', 'alla-vit-1500.jpg'].forEach(function (file) {
+  ['djuralfabet-vit-640.webp', 'djuralfabet-vit-1800.webp', 'djuralfabet-vit-2400.jpg', 'klara-vit-640.webp', 'alla-vit-480.webp', 'alla-vit-1500.jpg'].forEach(function (file) {
     assert.equal(fs.existsSync(path.join(root, 'images', 'photos', file)), true, file);
   });
-  const heroWebp = fs.statSync(path.join(root, 'images', 'photos', 'hero-vit-1800.webp'));
+  const heroWebp = fs.statSync(path.join(root, 'images', 'photos', 'djuralfabet-vit-1800.webp'));
   assert.equal(heroWebp.size < 250 * 1024, true);
   assert.equal(index.includes('hej@djuralfabetet.se'), true);
   assert.equal(index.includes('1 895 kr'), true);
