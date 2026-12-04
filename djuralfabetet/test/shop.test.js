@@ -215,6 +215,8 @@ test('homepage shows the product photos without lazy-loading the hero', function
   const heroAlt = 'Namnet KLARA lagt med träbokstäver från Djuralfabetet';
   const setAlt = 'Alla 29 träbokstäver, A till Ö, utlagda på en mörk filt';
   assert.equal(index.includes('property="og:image" content="https://djuralfabetet.se/images/photos/klara-1280.jpg"'), true);
+  assert.equal(index.includes('property="og:image:width" content="1280"'), true);
+  assert.equal(index.includes('property="og:image:height" content="720"'), true);
   assert.equal(index.includes('property="og:image:alt" content="' + heroAlt + '"'), true);
   assert.equal(index.includes('alt="' + heroAlt + '"'), true);
   assert.equal(index.includes('alt="' + setAlt + '"'), true);
@@ -225,13 +227,18 @@ test('homepage shows the product photos without lazy-loading the hero', function
   assert.equal(hero.includes('loading="lazy"'), false);
   assert.equal(hero.includes('fetchpriority="high"'), true);
   assert.equal(hero.includes('type="image/webp"'), true);
+  assert.equal(hero.includes('width="2400" height="1350"'), true);
+  assert.equal(hero.includes('klara-2400.webp'), true);
   assert.equal(hero.includes('klara-1280.jpg'), true);
   assert.equal(alphabet.includes('loading="lazy"'), true);
   assert.equal(alphabet.includes('type="image/webp"'), true);
+  assert.equal(alphabet.includes('width="1500" height="2000"'), true);
   assert.equal(alphabet.includes('alla-720.jpg'), true);
-  ['klara-640.webp', 'klara-1800.jpg', 'alla-480.webp', 'alla-1200.jpg'].forEach(function (file) {
+  ['klara-640.webp', 'klara-1800.webp', 'klara-2400.jpg', 'alla-480.webp', 'alla-1500.jpg'].forEach(function (file) {
     assert.equal(fs.existsSync(path.join(root, 'images', 'photos', file)), true, file);
   });
+  const heroWebp = fs.statSync(path.join(root, 'images', 'photos', 'klara-1800.webp'));
+  assert.equal(heroWebp.size < 250 * 1024, true);
   assert.equal(index.includes('hej@djuralfabetet.se'), true);
   assert.equal(index.includes('1 895 kr'), true);
 });
