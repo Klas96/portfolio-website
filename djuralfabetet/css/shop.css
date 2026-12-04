@@ -99,7 +99,7 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
 .lede { font-size: 1.15rem; max-width: 38rem; margin: 0; }
 .intro { padding: 0.2rem 0 0.4rem; }
 .hero { margin: 0.85rem 0 0.3rem; }
-.hero img, .alphabet-photo img { display: block; width: 100%; height: auto; }
+.hero img, .name-photo img, .alphabet-photo img { display: block; width: 100%; height: auto; }
 .alphabet-photo .frame { max-width: 28rem; margin: 0.4rem auto 0; }
 
 .banner {
