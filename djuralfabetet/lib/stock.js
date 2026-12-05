@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { ALPHABET } = require('../js/shop-logic');
 
 const INITIAL_STOCK = 3;
-const BACKORDER_LABEL = 'Beställningsvara – längre leveranstid';
+const BACKORDER_LABEL = 'Beställningsvara – skickas inom 2–3 veckor';
 const SESSION_LIMIT = 400;
 
 function freshState() {
