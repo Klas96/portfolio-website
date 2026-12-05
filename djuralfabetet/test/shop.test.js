@@ -222,6 +222,12 @@ test('letter picker uses the photographed letters', function () {
   assert.equal(css.includes('.letter-strip'), false);
 });
 
+const factorySentence = 'Bokstäverna fräses och trycks hos Artform Design i Västra Frölunda. Djuren trycks i färg på en skiva 6 mm plywood, och sedan fräser en CNC-maskin ut ett helt alfabet i taget. Varje beställning packas för hand.';
+
+function withoutFactorySentence(text) {
+  return text.split(factorySentence).join('');
+}
+
 test('the shop does not name Artform', function () {
   function walk(dir) {
     fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
@@ -233,7 +239,7 @@ test('the shop does not name Artform', function () {
       }
       if (!/\.(html|js|json|css|svg|txt|md)$/.test(entry.name)) return;
       const text = fs.readFileSync(full, 'utf8');
-      assert.equal(/artform/i.test(text), false, full);
+      assert.equal(/artform/i.test(withoutFactorySentence(text)), false, full);
       if (full.endsWith(path.join('lib', 'orders.js'))) return;
       assert.equal(/moms/i.test(text), false, full);
     });
@@ -248,7 +254,7 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(html.includes('irma'), false);
   assert.equal(html.includes('podcast'), false);
   assert.equal(html.includes('https://klasholmgren.se'), false);
-  assert.equal(/artform/i.test(html), false);
+  assert.equal(/artform/i.test(withoutFactorySentence(html)), false);
   assert.equal(/moms/i.test(html), false);
   assert.equal(html.includes('djuralfabet.es'), false);
   assert.equal(html.includes('djuralfabet.se'), false);
@@ -381,6 +387,44 @@ test('homepage shows the product photos without lazy-loading the hero', function
   assert.equal(index.includes('hej@djuralfabetet.se'), true);
   assert.equal(index.includes('1 895 kr'), true);
   assert.equal(index.split('https://www.etsy.com/shop/Djuralfabetet').length - 1, 2);
+});
+
+test('factory section sits between the alphabet overview and the offer', function () {
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const alphabetAt = index.indexOf('id="alla-rubrik"');
+  const factoryAt = index.indexOf('id="fabrik-rubrik">Så görs bokstäverna');
+  const offerAt = index.indexOf('class="offer"');
+  assert.equal(alphabetAt > 0 && factoryAt > alphabetAt && offerAt > factoryAt, true);
+  const section = index.slice(factoryAt, offerAt);
+  assert.equal(index.split(factorySentence).length, 2);
+  assert.equal(section.includes(factorySentence), true);
+  assert.equal(section.includes('Så tillverkas de'), false);
+  assert.equal(section.includes('Bokstäverna tillverkas hos Artform Design.'), false);
+  assert.equal(section.includes('Bokstäverna fräses ut ur 6 mm plywood'), false);
+  assert.equal(section.includes('CNC-fräsen skär ut alfabetet.'), true);
+  assert.equal(section.includes('Fräsen i arbete.'), true);
+  assert.equal(section.includes('alt="En CNC-fräs skär ut hela djuralfabetet ur en skiva plywood"'), true);
+  assert.equal(section.includes('aria-label="CNC-fräsen arbetar med ett alfabet"'), true);
+  assert.equal(section.includes('width="2400" height="1224"'), true);
+  assert.equal(section.includes('loading="lazy"'), true);
+  assert.equal(section.includes('width="1280" height="720"'), true);
+  assert.equal(section.includes('preload="metadata"'), true);
+  assert.equal(section.includes('playsinline'), true);
+  assert.equal(index.includes('prefers-reduced-motion'), true);
+  assert.equal(section.includes('fabrik_fras'), false);
+  assert.equal(index.includes('fabrik_fras'), false);
+  ['640', '1280', '2400'].forEach(function (size) {
+    assert.equal(section.includes('/images/fabrik/fabrik_skarmaskin-' + size + '.webp ' + size + 'w'), true, size);
+    assert.equal(section.includes('/images/fabrik/fabrik_skarmaskin-' + size + '.jpg ' + size + 'w'), true, size);
+    assert.equal(fs.existsSync(path.join(root, 'images', 'fabrik', 'fabrik_skarmaskin-' + size + '.webp')), true, size);
+    assert.equal(fs.existsSync(path.join(root, 'images', 'fabrik', 'fabrik_skarmaskin-' + size + '.jpg')), true, size);
+  });
+  assert.equal(section.indexOf('fabrik_film-1280.webm') < section.indexOf('fabrik_film-1280.mp4'), true);
+  assert.equal(section.includes('poster="/images/fabrik/fabrik_film-poster.jpg"'), true);
+  ['fabrik_film-1280.mp4', 'fabrik_film-1280.webm', 'fabrik_film-poster.jpg'].forEach(function (file) {
+    assert.equal(fs.existsSync(path.join(root, 'images', 'fabrik', file)), true, file);
+    assert.equal(fs.statSync(path.join(root, 'images', 'fabrik', file)).size > 1000, true, file);
+  });
 });
 
 test('checkout stays closed without the test key and ignores the live key', async function () {
