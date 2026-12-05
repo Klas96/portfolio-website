@@ -509,6 +509,22 @@
       pay.textContent = 'Till kassan';
     }
     pay.addEventListener('click', payNow);
+    const consent = document.createElement('p');
+    consent.className = 'consent';
+    const terms = document.createElement('a');
+    terms.href = '/kopvillkor.html';
+    terms.textContent = 'köpvillkor';
+    const privacy = document.createElement('a');
+    privacy.href = '/integritetspolicy.html';
+    privacy.textContent = 'integritetspolicyn';
+    consent.append(
+      document.createTextNode('Genom att betala godkänner du våra '),
+      terms,
+      document.createTextNode(' och har tagit del av '),
+      privacy,
+      document.createTextNode('.')
+    );
+    panel.appendChild(consent);
     panel.appendChild(pay);
     const live = document.querySelector('#kassa-status');
     if (live && !checkout.open) live.textContent = 'Kassan öppnar snart';

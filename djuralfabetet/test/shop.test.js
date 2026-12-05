@@ -237,7 +237,9 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
     'om.html': 'https://djuralfabetet.se/om.html',
     'frakt.html': 'https://djuralfabetet.se/frakt.html',
     'kontakt.html': 'https://djuralfabetet.se/kontakt.html',
-    'tack.html': 'https://djuralfabetet.se/tack.html'
+    'tack.html': 'https://djuralfabetet.se/tack.html',
+    'kopvillkor.html': 'https://djuralfabetet.se/kopvillkor.html',
+    'integritetspolicy.html': 'https://djuralfabetet.se/integritetspolicy.html'
   };
   Object.keys(pages).forEach(function (file) {
     const page = fs.readFileSync(path.join(root, file), 'utf8');
@@ -273,9 +275,39 @@ test('shop pages self-host Fraunces and Outfit and do not call Google', function
     const buf = fs.readFileSync(path.join(root, 'fonts', file));
     assert.equal(buf.slice(0, 4).toString('ascii'), 'wOF2', file);
   });
-  ['index.html', 'om.html', 'frakt.html', 'kontakt.html', 'tack.html'].forEach(function (file) {
+  ['index.html', 'om.html', 'frakt.html', 'kontakt.html', 'tack.html', 'kopvillkor.html', 'integritetspolicy.html'].forEach(function (file) {
     const page = fs.readFileSync(path.join(root, file), 'utf8');
     assert.equal(page.includes('<link rel="stylesheet" href="/css/fonts.css">'), true, file);
+  });
+});
+
+test('legal pages keep the seller line editable and the cart names both policies', function () {
+  const terms = fs.readFileSync(path.join(root, 'kopvillkor.html'), 'utf8');
+  const policy = fs.readFileSync(path.join(root, 'integritetspolicy.html'), 'utf8');
+  const shop = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const checkout = fs.readFileSync(path.join(root, 'api', 'checkout.js'), 'utf8');
+  assert.equal(terms.includes('<h1>Köpvillkor</h1>'), true);
+  assert.equal(terms.includes('Djuralfabetet drivs av enskild firma Klas Magnus Holmgren<br>\n      Organisationsnummer: 961117-0631'), true);
+  assert.equal(policy.includes('<h1>Integritetspolicy</h1>'), true);
+  assert.equal(policy.includes('Organisationsnummer'), false);
+  [terms, policy].forEach(function (page) {
+    assert.equal(page.includes('https://klasholmgren.se'), false);
+    assert.equal(/artform/i.test(page), false);
+    assert.equal(/moms/i.test(page), false);
+    assert.equal(page.includes('djuralfabet.es'), false);
+    assert.equal(page.includes('djuralfabet.se'), false);
+    assert.equal(page.includes('podcast'), false);
+  });
+  assert.equal(shop.includes("terms.href = '/kopvillkor.html'"), true);
+  assert.equal(shop.includes("privacy.href = '/integritetspolicy.html'"), true);
+  assert.equal(shop.includes('Genom att betala godkänner du våra '), true);
+  assert.equal(shop.includes("terms.textContent = 'köpvillkor'"), true);
+  assert.equal(shop.includes("privacy.textContent = 'integritetspolicyn'"), true);
+  assert.equal(checkout.includes('consent_collection'), false);
+  ['index.html', 'om.html', 'frakt.html', 'kontakt.html', 'tack.html', 'lager.html', 'kopvillkor.html', 'integritetspolicy.html'].forEach(function (file) {
+    const page = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.equal(page.includes('href="/kopvillkor.html"'), true, file);
+    assert.equal(page.includes('href="/integritetspolicy.html"'), true, file);
   });
 });
 
@@ -669,7 +701,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261204b');
+  assert.equal(version, '20261205a');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=' + version), true);
