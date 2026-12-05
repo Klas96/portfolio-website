@@ -205,6 +205,12 @@ test('letter picker uses the photographed letters', function () {
   assert.equal(cartFn.includes('setBackorder()'), true);
   assert.equal(cartFn.includes('note.className = \'backorder\''), true);
   assert.equal(cartFn.includes('note.textContent = backorderLabel'), true);
+  const label = 'Beställningsvara – skickas inom 2–3 veckor';
+  assert.equal(shop.includes("const backorderLabel = '" + label + "'"), true);
+  assert.equal(shop.includes('Tillverkas på beställning, skickas inom 1–2 veckor'), false);
+  assert.equal(shop.includes('längre leveranstid'), false);
+  assert.equal(fs.readFileSync(path.join(root, 'lib', 'orders.js'), 'utf8').includes("'" + label + "'"), true);
+  assert.equal(fs.readFileSync(path.join(root, 'lib', 'stock.js'), 'utf8').includes("const BACKORDER_LABEL = '" + label + "'"), true);
   assert.equal(offer.includes('Finns också på Etsy'), true);
   assert.equal(offer.includes('letter-strip'), false);
   assert.equal(offer.includes('quartet'), false);
@@ -305,6 +311,8 @@ test('legal pages keep the seller line editable and the cart names both policies
   const shop = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
   const checkout = fs.readFileSync(path.join(root, 'api', 'checkout.js'), 'utf8');
   assert.equal(terms.includes('<h1>Köpvillkor</h1>'), true);
+  assert.equal(terms.includes('Varje beställning görs i ordning för hand. Varor som finns i lager skickar vi inom 1–2 veckor. Beställningsvaror tillverkas när du har beställt och skickas inom 2–3 veckor. Vi skickar inom Sverige och till övriga Europa. Paketet skickas till den adress du anger i kassan. Risken för varan går över på dig när du eller ditt ombud har tagit emot den.'), true);
+  assert.equal(terms.includes('och vi skickar den inom 1–2 veckor'), false);
   assert.equal(terms.includes('Djuralfabetet drivs av enskild firma Klas Magnus Holmgren<br>\n      Organisationsnummer: 961117-0631'), true);
   assert.equal(policy.includes('<h1>Integritetspolicy</h1>'), true);
   assert.equal(policy.includes('Organisationsnummer'), false);
@@ -593,7 +601,9 @@ test('seller mail lists backorder stock and the customer mail does not', async f
   assert.equal(sent[0].to, 'kund@example.com');
   assert.equal(sent[0].text.includes('Beställningsvara'), false);
   assert.equal(sent[1].to, 'djuralfabet@klasholmgren.se');
-  assert.equal(sent[1].text.includes('Beställningsvara – längre leveranstid'), true);
+  assert.equal(sent[1].text.includes('Beställningsvara – skickas inom 2–3 veckor'), true);
+  assert.equal(sent[1].text.includes('Tillverkas på beställning'), false);
+  assert.equal(sent[1].text.includes('längre leveranstid'), false);
   assert.equal(sent[1].text.includes('A: lager kvar -1'), true);
   assert.equal(sent[1].text.includes('Ö: lager kvar 0'), true);
   if (previousPassword) process.env.SMTP_PASSWORD = previousPassword;
@@ -719,7 +729,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261205b');
+  assert.equal(version, '20261205c');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=' + version), true);

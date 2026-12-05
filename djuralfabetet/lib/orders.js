@@ -38,7 +38,7 @@ function formatText(order) {
   ];
   const backorder = Array.isArray(order.backorder) ? order.backorder : [];
   if (backorder.length) {
-    lines.push('', 'Beställningsvara – längre leveranstid');
+    lines.push('', 'Beställningsvara – skickas inom 2–3 veckor');
     backorder.forEach(function (item) {
       lines.push(item.letter + ': lager kvar ' + item.left);
     });

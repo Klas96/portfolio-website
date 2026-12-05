@@ -238,7 +238,7 @@
       : 'Lägg till hela setet';
   }
 
-  const backorderLabel = 'Beställningsvara – längre leveranstid';
+  const backorderLabel = 'Beställningsvara – skickas inom 2–3 veckor';
 
   function letterBackorder(letter) {
     if (!stockCounts || stockCounts[letter] == null) return false;
