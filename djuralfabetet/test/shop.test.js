@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const Shop = require('../js/shop-logic');
 
 const root = path.join(__dirname, '..');
@@ -847,6 +848,203 @@ test('name preview does not wait for checkout or stock', async function () {
     });
   }
 });
+
+test('thank-you page clears the cart once the checkout session is ok', async function () {
+  const tackSrc = fs.readFileSync(path.join(root, 'js', 'tack.js'), 'utf8');
+  const checkout = fs.readFileSync(path.join(root, 'api', 'checkout.js'), 'utf8');
+  const shopSrc = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.equal(checkout.includes("success_url: origin + '/tack.html?session_id={CHECKOUT_SESSION_ID}'"), true);
+  assert.equal(checkout.includes("cancel_url: origin + '/?avbruten=1'"), true);
+  assert.equal(shopSrc.includes('removeItem'), false);
+  assert.equal(index.includes('Betalningen avbröts. Din korg är kvar.'), true);
+
+  const cart = JSON.stringify({
+    letters: { A: 2, M: 1 },
+    names: ['MA'],
+    fullSet: false,
+    region: 'sweden'
+  });
+
+  const pending = await runTack(tackSrc, {
+    search: '?session_id=cs_test_pending',
+    cart: cart,
+    response: { ok: true, status: 200, body: { ok: true, paid: false, email: 'kund@example.com', amountOre: 33600 } }
+  });
+  assert.equal(pending.removed, true);
+  assert.equal(pending.stored, null);
+  assert.equal(pending.count, '0');
+  assert.equal(pending.text, 'Vi väntar på att betalningen ska bli klar. Du får en bekräftelse från Stripe.');
+  assert.equal(pending.url, '/api/session?session_id=cs_test_pending');
+
+  const paid = await runTack(tackSrc, {
+    search: '?session_id=cs_test_paid',
+    cart: cart,
+    response: { ok: true, status: 200, body: { ok: true, paid: true, email: 'kund@example.com', amountOre: 33600 } }
+  });
+  assert.equal(paid.removed, true);
+  assert.equal(paid.count, '0');
+  assert.equal(paid.text, 'Betalningen är registrerad för kund@example.com. Summa ' + Shop.formatKr(33600) + '.');
+
+  const noSession = await runTack(tackSrc, { search: '', cart: cart });
+  assert.equal(noSession.fetched, false);
+  assert.equal(noSession.removed, false);
+  assert.equal(noSession.stored, cart);
+  assert.equal(noSession.count, '3');
+
+  const cancelOnThanks = await runTack(tackSrc, { search: '?avbruten=1', cart: cart });
+  assert.equal(cancelOnThanks.fetched, false);
+  assert.equal(cancelOnThanks.removed, false);
+  assert.equal(cancelOnThanks.stored, cart);
+
+  const missing = await runTack(tackSrc, {
+    search: '?session_id=cs_missing',
+    cart: cart,
+    response: { ok: false, status: 404, body: { ok: false, message: 'Kvittot hittades inte.' } }
+  });
+  assert.equal(missing.removed, false);
+  assert.equal(missing.stored, cart);
+  assert.equal(missing.count, '3');
+  assert.equal(missing.text, 'Kvittot hittades inte.');
+
+  const closed = await runTack(tackSrc, {
+    search: '?session_id=cs_closed',
+    cart: cart,
+    response: { ok: true, status: 200, body: { ok: false, message: 'Kassan öppnar snart' } }
+  });
+  assert.equal(closed.removed, false);
+  assert.equal(closed.stored, cart);
+  assert.equal(closed.text, 'Kassan öppnar snart');
+
+  const offline = await runTack(tackSrc, {
+    search: '?session_id=cs_offline',
+    cart: cart,
+    throwError: true
+  });
+  assert.equal(offline.removed, false);
+  assert.equal(offline.stored, cart);
+  assert.equal(offline.count, '3');
+  assert.equal(offline.text, 'Kvittot kunde inte hämtas just nu. Om du betalade syns ordern ändå hos oss.');
+
+  const cancelled = await runShopCancel(shopSrc, cart);
+  assert.equal(cancelled.hidden, false);
+  assert.equal(cancelled.removed, false);
+  assert.equal(cancelled.written, false);
+  assert.equal(cancelled.stored, cart);
+});
+
+async function runTack(source, opts) {
+  const box = { textContent: 'Om betalningen gick igenom sågar vi bokstäverna och skickar dem. Du får en bekräftelse från Stripe.' };
+  const count = { textContent: '3' };
+  let stored = opts.cart;
+  let removed = false;
+  let fetched = false;
+  let url = '';
+  const document = {
+    querySelector(sel) {
+      if (sel === '#kvitto') return box;
+      if (sel === '[data-cart-count]') return count;
+      return null;
+    }
+  };
+  function fetch(target) {
+    fetched = true;
+    url = String(target);
+    if (opts.throwError) return Promise.reject(new Error('network'));
+    const res = opts.response;
+    return Promise.resolve({
+      ok: res.ok,
+      status: res.status,
+      json() { return Promise.resolve(res.body); }
+    });
+  }
+  const sandbox = {
+    document: document,
+    fetch: fetch,
+    URLSearchParams: URLSearchParams,
+    location: { search: opts.search || '' },
+    localStorage: {
+      getItem() { return stored; },
+      removeItem(key) {
+        assert.equal(key, 'djuralfabetet.cart.v1');
+        removed = true;
+        stored = null;
+      }
+    },
+    Shop: Shop,
+    console: console
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(source, sandbox, { filename: 'tack.js' });
+  await flush();
+  return {
+    removed: removed,
+    stored: stored,
+    fetched: fetched,
+    url: url,
+    count: count.textContent,
+    text: box.textContent
+  };
+}
+
+async function runShopCancel(source, cart) {
+  let stored = cart;
+  let removed = false;
+  let written = false;
+  const cancelled = { hidden: true };
+  const input = { addEventListener() {} };
+  const document = {
+    currentScript: null,
+    querySelector(sel) {
+      if (sel === '#namn') return input;
+      if (sel === '#avbruten') return cancelled;
+      return null;
+    },
+    addEventListener() {}
+  };
+  function fetch() {
+    const target = arguments[0];
+    if (String(target).indexOf('shop.config.json') !== -1) {
+      return Promise.resolve({ ok: true, json() { return Promise.resolve({}); } });
+    }
+    return Promise.resolve({ ok: false, status: 503, json() { return Promise.resolve({}); } });
+  }
+  const sandbox = {
+    document: document,
+    fetch: fetch,
+    AbortController: AbortController,
+    setTimeout: setTimeout,
+    clearTimeout: clearTimeout,
+    URL: URL,
+    URLSearchParams: URLSearchParams,
+    console: console,
+    localStorage: {
+      getItem() { return stored; },
+      setItem() { written = true; },
+      removeItem() { removed = true; }
+    },
+    location: {
+      href: 'https://djuralfabetet.se/?avbruten=1',
+      search: '?avbruten=1',
+      pathname: '/',
+      hash: ''
+    },
+    history: { replaceState() {} },
+    Shop: Shop
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(source, sandbox, { filename: 'shop.js' });
+  await flush();
+  return { hidden: cancelled.hidden, removed: removed, written: written, stored: stored };
+}
+
+function flush() {
+  return new Promise(function (resolve) { setImmediate(resolve); }).then(function () {
+    return new Promise(function (resolve) { setImmediate(resolve); });
+  }).then(function () {
+    return new Promise(function (resolve) { setImmediate(resolve); });
+  });
+}
 
 function mock() {
   return {
