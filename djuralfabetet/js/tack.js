@@ -10,10 +10,10 @@
       box.textContent = data.message || 'Kassan öppnar snart';
       return;
     }
+    localStorage.removeItem('djuralfabetet.cart.v1');
+    const count = document.querySelector('[data-cart-count]');
+    if (count) count.textContent = '0';
     if (data.paid) {
-      localStorage.removeItem('djuralfabetet.cart.v1');
-      const count = document.querySelector('[data-cart-count]');
-      if (count) count.textContent = '0';
       box.textContent = 'Betalningen är registrerad'
         + (data.email ? ' för ' + data.email : '')
         + (data.amountOre != null ? '. Summa ' + window.Shop.formatKr(data.amountOre) + '.' : '.');
