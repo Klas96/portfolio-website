@@ -89,6 +89,27 @@
         </figure>
       </section>
 
+      <section class="section factory" aria-labelledby="fabrik-rubrik">
+        <h2 id="fabrik-rubrik">Så görs bokstäverna</h2>
+        <p>Bokstäverna fräses och trycks hos Artform Design i Västra Frölunda. Djuren trycks i färg på en skiva 6 mm plywood, och sedan fräser en CNC-maskin ut ett helt alfabet i taget. Varje beställning packas för hand.</p>
+        <div class="factory-grid">
+          <figure class="frame">
+            <picture>
+              <source type="image/webp" srcset="/images/fabrik/fabrik_skarmaskin-640.webp 640w, /images/fabrik/fabrik_skarmaskin-1280.webp 1280w, /images/fabrik/fabrik_skarmaskin-2400.webp 2400w" sizes="(min-width: 800px) calc((min(1080px, 100vw) - 2.4rem) / 2), calc(100vw - 1.5rem)">
+              <img src="/images/fabrik/fabrik_skarmaskin-1280.jpg" srcset="/images/fabrik/fabrik_skarmaskin-640.jpg 640w, /images/fabrik/fabrik_skarmaskin-1280.jpg 1280w, /images/fabrik/fabrik_skarmaskin-2400.jpg 2400w" sizes="(min-width: 800px) calc((min(1080px, 100vw) - 2.4rem) / 2), calc(100vw - 1.5rem)" width="2400" height="1224" alt="En CNC-fräs skär ut hela djuralfabetet ur en skiva plywood" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>CNC-fräsen skär ut alfabetet.</figcaption>
+          </figure>
+          <figure class="frame">
+            <video autoplay muted loop playsinline preload="metadata" poster="/images/fabrik/fabrik_film-poster.jpg" width="1280" height="720" aria-label="CNC-fräsen arbetar med ett alfabet" data-factory-film>
+              <source data-src="/images/fabrik/fabrik_film-1280.webm" type="video/webm">
+              <source data-src="/images/fabrik/fabrik_film-1280.mp4" type="video/mp4">
+            </video>
+            <figcaption>Fräsen i arbete.</figcaption>
+          </figure>
+        </div>
+      </section>
+
       <section class="offer" aria-labelledby="set-rubrik">
         <div>
           <h2 id="set-rubrik">Hela alfabetet</h2>
@@ -126,6 +147,36 @@
     </div>
   </div>
   <link rel="preload" href="/letters.json?v=20261205c" as="fetch">
+  <script>
+    (function () {
+      var film = document.querySelector('[data-factory-film]');
+      if (!film) return;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) {
+        film.removeAttribute('autoplay');
+        film.controls = true;
+      }
+      function attach() {
+        film.querySelectorAll('source[data-src]').forEach(function (source) {
+          if (!source.getAttribute('src')) source.setAttribute('src', source.getAttribute('data-src'));
+        });
+        film.load();
+        if (reduce) return;
+        var pending = film.play();
+        if (pending && pending.catch) pending.catch(function () {});
+      }
+      if (!('IntersectionObserver' in window)) {
+        attach();
+        return;
+      }
+      var watcher = new IntersectionObserver(function (entries) {
+        if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+        watcher.disconnect();
+        attach();
+      }, { rootMargin: '240px 0px' });
+      watcher.observe(film);
+    })();
+  </script>
   <script src="/js/shop-logic.js?v=20261205c"></script>
   <script src="/js/site.js"></script>
   <script src="/js/shop.js?v=20261205c"></script>

@@ -216,6 +216,15 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
 .frame figcaption, .caption { color: var(--muted); font-size: 0.95rem; margin: 0.45rem 0 0; padding: 0 0.8rem 0.8rem; }
 
 .section { margin: 2rem 0; }
+.factory p { max-width: 40rem; margin: 0; }
+.factory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+.factory-grid img,
+.factory-grid video { display: block; width: 100%; height: auto; }
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
