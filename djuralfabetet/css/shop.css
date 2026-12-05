@@ -213,24 +213,6 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
   overflow: hidden;
   box-shadow: var(--shadow);
 }
-.frame > .slot-photo { display: block; width: 100%; max-height: 70vh; object-fit: contain; }
-.letter-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr));
-  gap: 0.35rem;
-  padding: 0.7rem;
-}
-.letter-strip.quartet { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.letter-strip picture { display: block; min-width: 0; }
-.letter-strip img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: contain;
-  background: var(--birch-1);
-  border-radius: 0.7rem;
-}
 .frame figcaption, .caption { color: var(--muted); font-size: 0.95rem; margin: 0.45rem 0 0; padding: 0 0.8rem 0.8rem; }
 
 .section { margin: 2rem 0; }
@@ -377,7 +359,7 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
   .name-row input { flex: 1; }
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
   .tile { flex-basis: 8.6rem; height: 10.4rem; }
-  .offer { grid-template-columns: 1.1fr 0.9fr; align-items: center; padding: 1rem; }
+  .offer { padding: 1rem; }
   .builder { padding: 1.25rem 1.3rem 1.1rem; }
 }
 @media (min-width: 980px) {
