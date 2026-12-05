@@ -193,7 +193,18 @@ test('letter picker uses the photographed letters', function () {
   const offer = index.slice(index.indexOf('class="offer"'), index.indexOf('class="site-footer"'));
   assert.equal(offer.includes('id="set-rubrik">Hela alfabetet<'), true);
   assert.equal(offer.includes('id="add-set"'), true);
-  assert.equal(offer.includes('id="set-notice"'), true);
+  assert.equal(offer.includes('id="set-notice"'), false);
+  assert.equal(index.includes('id="set-notice"'), false);
+  const gridFn = shop.slice(shop.indexOf('function renderGrid'), shop.indexOf('function renderCart'));
+  const cartFn = shop.slice(shop.indexOf('function renderCart'), shop.indexOf('function shipOption'));
+  assert.equal(gridFn.includes('backorder'), false);
+  assert.equal(gridFn.includes('Beställningsvara'), false);
+  assert.equal(shop.includes('function paintStock'), false);
+  assert.equal(shop.includes('.letter-btn .backorder'), false);
+  assert.equal(cartFn.includes('letterBackorder(letter)'), true);
+  assert.equal(cartFn.includes('setBackorder()'), true);
+  assert.equal(cartFn.includes('note.className = \'backorder\''), true);
+  assert.equal(cartFn.includes('note.textContent = backorderLabel'), true);
   assert.equal(offer.includes('Finns också på Etsy'), true);
   assert.equal(offer.includes('letter-strip'), false);
   assert.equal(offer.includes('quartet'), false);
@@ -708,7 +719,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261205a');
+  assert.equal(version, '20261205b');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=' + version), true);

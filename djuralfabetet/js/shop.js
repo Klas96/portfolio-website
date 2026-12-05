@@ -148,7 +148,6 @@
       if (!stock || stock.ok !== true || !stock.counts) return;
       stockCounts = stock.counts;
       if (!lettersReady) return;
-      paintStock();
       if (config) renderCart();
     }).catch(function () {});
   }
@@ -237,7 +236,6 @@
     fullSetBtn.textContent = state.fullSet
       ? 'Hela setet ligger i korgen'
       : 'Lägg till hela setet';
-    paintStock();
   }
 
   const backorderLabel = 'Beställningsvara – längre leveranstid';
@@ -254,20 +252,6 @@
     return window.Shop.ALPHABET.some(function (letter) {
       return Number(stockCounts[letter]) <= 0;
     });
-  }
-
-  function paintStock() {
-    document.querySelectorAll('.letter-btn .backorder').forEach(function (note) {
-      const show = letterBackorder(note.getAttribute('data-letter'));
-      note.hidden = !show;
-      note.textContent = show ? backorderLabel : '';
-    });
-    const setNote = document.querySelector('#set-notice');
-    if (setNote) {
-      const show = setBackorder();
-      setNote.hidden = !show;
-      setNote.textContent = show ? backorderLabel : '';
-    }
   }
 
   function renderPreview() {
@@ -347,11 +331,6 @@
       price.textContent = window.Shop.formatKr(config.letterPriceOre);
       meta.append(name, price);
       button.appendChild(meta);
-      const note = document.createElement('span');
-      note.className = 'backorder';
-      note.hidden = true;
-      note.setAttribute('data-letter', item.letter);
-      button.appendChild(note);
       button.setAttribute('aria-label', 'Lägg till ' + item.letter + (item.animal ? ', ' + item.animal : '') + ', ' + window.Shop.formatKr(config.letterPriceOre));
       button.addEventListener('click', function () {
         const ok = change(function () {
