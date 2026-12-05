@@ -249,6 +249,35 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(JSON.stringify(vercel).includes('djuralfabetet.se'), false);
 });
 
+test('shop pages self-host Fraunces and Outfit and do not call Google', function () {
+  function walk(dir) {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
+      if (entry.name === 'node_modules' || entry.name === 'test' || entry.name === 'fonts') return;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        return;
+      }
+      if (!/\.(html|js|json|css|svg)$/.test(entry.name)) return;
+      const text = fs.readFileSync(full, 'utf8');
+      assert.equal(/googleapis|gstatic|google-analytics|googletagmanager|fonts\.google/i.test(text), false, full);
+    });
+  }
+  walk(root);
+  const fonts = fs.readFileSync(path.join(root, 'css', 'fonts.css'), 'utf8');
+  assert.equal(/googleapis|gstatic|fonts\.google/i.test(fonts), false);
+  assert.equal(fonts.includes('font-display: swap'), true);
+  ['fraunces-latin.woff2', 'fraunces-latin-ext.woff2', 'outfit-latin.woff2', 'outfit-latin-ext.woff2'].forEach(function (file) {
+    assert.equal(fonts.includes('/fonts/' + file), true, file);
+    const buf = fs.readFileSync(path.join(root, 'fonts', file));
+    assert.equal(buf.slice(0, 4).toString('ascii'), 'wOF2', file);
+  });
+  ['index.html', 'om.html', 'frakt.html', 'kontakt.html', 'tack.html'].forEach(function (file) {
+    const page = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.equal(page.includes('<link rel="stylesheet" href="/css/fonts.css">'), true, file);
+  });
+});
+
 test('homepage shows the product photos without lazy-loading the hero', function () {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const heroAlt = 'Träbokstäver som stavar DJUR ALFABET på vit bakgrund';
