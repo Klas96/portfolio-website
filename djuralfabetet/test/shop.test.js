@@ -169,6 +169,8 @@ test('letter picker uses the photographed letters', function () {
   assert.equal(shop.includes('-1200.jpg 1200w'), true);
   const expected = {
     A: '01_A_anka',
+    K: '11_K_katt',
+    L: '12_L_lejon',
     'Å': '27_AO_aosna',
     'Ä': '28_AE_aelg',
     'Ö': '29_OE_oern'
@@ -187,15 +189,20 @@ test('letter picker uses the photographed letters', function () {
   assert.equal(fs.existsSync(path.join(root, 'images', 'letters', 'K.png')), true);
   assert.equal(fs.existsSync(path.join(root, 'images', 'letters', 'Ö.png')), true);
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const start = index.indexOf('letter-strip quartet');
-  const quartet = index.slice(start, index.indexOf('id="set-rubrik"', start));
-  assert.equal(quartet.includes('/images/letters/'), false);
-  ['11_K_katt', '12_L_lejon', '28_AE_aelg', '29_OE_oern'].forEach(function (name) {
-    assert.equal(quartet.includes('/images/letter-photos/' + name + '-600.webp 600w'), true, name);
-    assert.equal(quartet.includes('/images/letter-photos/' + name + '-1200.jpg 1200w'), true, name);
-  });
-  assert.equal(quartet.includes('K som katt – träbokstav, foto'), true);
-  assert.equal(quartet.includes('Ö som örn – träbokstav, foto'), true);
+  const css = fs.readFileSync(path.join(root, 'css', 'shop.css'), 'utf8');
+  const offer = index.slice(index.indexOf('class="offer"'), index.indexOf('class="site-footer"'));
+  assert.equal(offer.includes('id="set-rubrik">Hela alfabetet<'), true);
+  assert.equal(offer.includes('id="add-set"'), true);
+  assert.equal(offer.includes('id="set-notice"'), true);
+  assert.equal(offer.includes('Finns också på Etsy'), true);
+  assert.equal(offer.includes('letter-strip'), false);
+  assert.equal(offer.includes('quartet'), false);
+  assert.equal(offer.includes('nar.jpg'), false);
+  assert.equal(offer.includes('photo-slot'), false);
+  assert.equal(offer.includes('11_K_katt'), false);
+  assert.equal(index.includes('id="alla-rubrik">Hela alfabetet A–Ö'), true);
+  assert.equal(index.includes('alla-vit-720.jpg'), true);
+  assert.equal(css.includes('.letter-strip'), false);
 });
 
 test('the shop does not name Artform', function () {
