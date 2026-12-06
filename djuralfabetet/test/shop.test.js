@@ -389,6 +389,63 @@ test('homepage shows the product photos without lazy-loading the hero', function
   assert.equal(index.split('https://www.etsy.com/shop/Djuralfabetet').length - 1, 2);
 });
 
+test('crawlers get the public pages and the homepage describes the letters', function () {
+  const title = 'Djuralfabetet – namnbokstäver i trä med djur till barnrummet';
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.equal(index.includes('<title>' + title + '</title>'), true);
+  assert.equal(index.includes('property="og:title" content="' + title + '"'), true);
+
+  const pages = fs.readdirSync(root).filter(function (name) {
+    return name.endsWith('.html') && name !== 'lager.html' && name !== 'tack.html';
+  }).sort();
+  assert.deepEqual(pages, ['frakt.html', 'index.html', 'integritetspolicy.html', 'kontakt.html', 'kopvillkor.html', 'om.html']);
+  pages.forEach(function (file) {
+    const page = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.equal(/<title>[^<]+<\/title>/.test(page), true, file);
+    assert.equal(page.includes('<meta name="description" content="'), true, file);
+    assert.equal(page.includes('content=""'), false, file);
+  });
+
+  const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
+  assert.equal(robots.includes('User-agent: *'), true);
+  assert.equal(robots.includes('Allow: /'), true);
+  assert.equal(/disallow:/i.test(robots), false);
+  assert.equal(robots.includes('Sitemap: https://djuralfabetet.se/sitemap.xml'), true);
+
+  const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  const locs = sitemap.match(/<loc>[^<]+<\/loc>/g).map(function (loc) {
+    return loc.replace(/<\/?loc>/g, '');
+  }).sort();
+  assert.deepEqual(locs, pages.map(function (file) {
+    return file === 'index.html' ? 'https://djuralfabetet.se/' : 'https://djuralfabetet.se/' + file;
+  }).sort());
+  assert.equal(/lager|tack|\/api\/|\/namn\//i.test(sitemap), false);
+
+  const block = index.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.equal(Boolean(block), true);
+  const data = JSON.parse(block[1]);
+  const graph = data['@graph'];
+  assert.equal(graph.some(function (node) { return node['@type'] === 'Organization' && node.name === 'Djuralfabetet'; }), true);
+  assert.equal(graph.some(function (node) { return node['@type'] === 'WebSite' && node.url === 'https://djuralfabetet.se/'; }), true);
+  const product = graph.find(function (node) { return node['@type'] === 'Product'; });
+  assert.equal(product.brand.name, 'Djuralfabetet');
+  assert.equal(product.category, 'Dekoration');
+  assert.equal(/dekoration till barnrummet, inte en leksak/i.test(product.description), true);
+  assert.equal(/\btoy\b/i.test(product.description), false);
+  assert.equal(/handgjord|handmade|lacker/i.test(JSON.stringify(product)), false);
+  assert.equal(/aggregateRating|review/i.test(JSON.stringify(data)), false);
+  assert.equal(product['@type'] === 'Toy', false);
+  const letter = product.offers.find(function (offer) { return offer.price === '89.00'; });
+  const alphabet = product.offers.find(function (offer) { return offer.name === 'Hela alfabetet A–Ö'; });
+  assert.equal(letter.priceCurrency, 'SEK');
+  assert.equal(letter.availability, 'https://schema.org/InStock');
+  assert.equal(letter.eligibleQuantity.minValue, 3);
+  assert.equal(alphabet.price, '1895.00');
+  assert.equal(alphabet.priceCurrency, 'SEK');
+  assert.equal(alphabet.availability, 'https://schema.org/InStock');
+  assert.equal(/inte en leksak/i.test(alphabet.description), true);
+});
+
 test('factory section sits between the alphabet overview and the offer', function () {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const alphabetAt = index.indexOf('id="alla-rubrik"');
