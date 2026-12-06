@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SHOP_ADDRESS = 'djuralfabet@klasholmgren.se';
+const SHOP_ADDRESS = 'hej@djuralfabetet.se';
 const VAT_NOTE = 'Momsbefriad enligt småföretagarundantaget';
 const SMTP_HOST = 'mailcluster.loopia.se';
 const SMTP_PORT = 587;
