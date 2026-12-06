@@ -348,10 +348,11 @@ test('homepage shows the product photos without lazy-loading the hero', function
   const heroAlt = 'Träbokstäver som stavar DJUR ALFABET på vit bakgrund';
   const nameAlt = 'Namnet KLARA lagt med träbokstäver från Djuralfabetet på vit bakgrund';
   const setAlt = 'Alla 29 träbokstäver, A till Ö, på vit bakgrund';
-  assert.equal(index.includes('property="og:image" content="https://djuralfabetet.se/images/photos/djuralfabet-vit-1280.jpg"'), true);
-  assert.equal(index.includes('property="og:image:width" content="1280"'), true);
-  assert.equal(index.includes('property="og:image:height" content="720"'), true);
-  assert.equal(index.includes('property="og:image:alt" content="' + heroAlt + '"'), true);
+  assert.equal(index.includes('property="og:image" content="https://djuralfabetet.se/images/og-image.jpg"'), true);
+  assert.equal(index.includes('name="twitter:image" content="https://djuralfabetet.se/images/og-image.jpg"'), true);
+  assert.equal(index.includes('property="og:image:width" content="1200"'), true);
+  assert.equal(index.includes('property="og:image:height" content="630"'), true);
+  assert.equal(index.includes('property="og:image:alt" content="Namnbokstäver i trä med djur som stavar ALEXANDER"'), true);
   assert.equal(index.includes('alt="' + heroAlt + '"'), true);
   assert.equal(index.includes('alt="' + nameAlt + '"'), true);
   assert.equal(index.includes('alt="' + setAlt + '"'), true);
