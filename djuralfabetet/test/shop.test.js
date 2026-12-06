@@ -546,8 +546,15 @@ test('paid order emails the customer and the shop copy', async function () {
   const previousPassword = process.env.SMTP_PASSWORD;
   const previousFrom = process.env.ORDER_FROM_EMAIL;
   process.env.SMTP_PASSWORD = 'not-the-real-password';
-  process.env.ORDER_FROM_EMAIL = 'djuralfabet@klasholmgren.se';
+  process.env.ORDER_FROM_EMAIL = 'hej@djuralfabetet.se';
   const { sendOrderMail } = require('../lib/orders');
+  const ordersSource = fs.readFileSync(path.join(root, 'lib', 'orders.js'), 'utf8');
+  assert.equal(ordersSource.includes("const SHOP_ADDRESS = 'hej@djuralfabetet.se'"), true);
+  assert.equal(ordersSource.includes('user: SHOP_ADDRESS'), true);
+  assert.equal(ordersSource.includes("const SMTP_HOST = 'mailcluster.loopia.se'"), true);
+  assert.equal(ordersSource.includes('const SMTP_PORT = 587'), true);
+  assert.equal(ordersSource.includes('requireTLS: true'), true);
+  assert.equal(ordersSource.includes('djuralfabet@klasholmgren.se'), false);
   const sent = [];
   const ok = await sendOrderMail({
     sessionId: 'cs_test_mail',
@@ -565,18 +572,37 @@ test('paid order emails the customer and the shop copy', async function () {
   });
   assert.equal(ok, true);
   assert.equal(sent.length, 2);
-  assert.equal(sent[0].from, 'djuralfabet@klasholmgren.se');
-  assert.equal(sent[0].replyTo, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[0].from, 'hej@djuralfabetet.se');
+  assert.equal(sent[0].replyTo, 'hej@djuralfabetet.se');
   assert.equal(sent[0].to, 'kund@example.com');
   assert.equal(sent[0].subject, 'Tack för din beställning hos Djuralfabetet');
   assert.equal(sent[0].text.includes('425'), true);
+  assert.equal(sent[0].text.includes('Frågor: hej@djuralfabetet.se'), true);
   assert.equal(sent[0].text.includes('Momsbefriad enligt småföretagarundantaget'), true);
-  assert.equal(sent[1].to, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[1].from, 'hej@djuralfabetet.se');
+  assert.equal(sent[1].replyTo, 'hej@djuralfabetet.se');
+  assert.equal(sent[1].to, 'hej@djuralfabetet.se');
   assert.equal(sent[1].text.includes('Momsbefriad enligt småföretagarundantaget'), true);
   assert.equal(sent[1].subject, 'Ny beställning cs_test_mail');
   assert.equal(sent[0].text.includes('Beställningsvara'), false);
   assert.equal(sent[1].text.includes('Beställningsvara'), false);
+  assert.equal(JSON.stringify(sent).includes('djuralfabet@klasholmgren.se'), false);
   assert.equal(JSON.stringify(sent).includes('not-the-real-password'), false);
+  delete process.env.ORDER_FROM_EMAIL;
+  const fallback = [];
+  await sendOrderMail({
+    sessionId: 'cs_test_fallback',
+    email: 'kund@example.com',
+    amountOre: 8900
+  }, async function (message) {
+    fallback.push(message);
+    return 'msg-fallback';
+  });
+  assert.equal(fallback[0].from, 'hej@djuralfabetet.se');
+  assert.equal(fallback[0].replyTo, 'hej@djuralfabetet.se');
+  assert.equal(fallback[1].from, 'hej@djuralfabetet.se');
+  assert.equal(fallback[1].replyTo, 'hej@djuralfabetet.se');
+  assert.equal(fallback[1].to, 'hej@djuralfabetet.se');
   if (previousPassword) process.env.SMTP_PASSWORD = previousPassword;
   else delete process.env.SMTP_PASSWORD;
   if (previousFrom) process.env.ORDER_FROM_EMAIL = previousFrom;
@@ -629,7 +655,7 @@ test('seller mail lists backorder stock and the customer mail does not', async f
   const previousPassword = process.env.SMTP_PASSWORD;
   const previousFrom = process.env.ORDER_FROM_EMAIL;
   process.env.SMTP_PASSWORD = 'not-the-real-password';
-  process.env.ORDER_FROM_EMAIL = 'djuralfabet@klasholmgren.se';
+  process.env.ORDER_FROM_EMAIL = 'hej@djuralfabetet.se';
   const { sendOrderMail } = require('../lib/orders');
   const sent = [];
   await sendOrderMail({
@@ -643,8 +669,12 @@ test('seller mail lists backorder stock and the customer mail does not', async f
     return 'msg-2';
   });
   assert.equal(sent[0].to, 'kund@example.com');
+  assert.equal(sent[0].from, 'hej@djuralfabetet.se');
+  assert.equal(sent[0].replyTo, 'hej@djuralfabetet.se');
   assert.equal(sent[0].text.includes('Beställningsvara'), false);
-  assert.equal(sent[1].to, 'djuralfabet@klasholmgren.se');
+  assert.equal(sent[1].to, 'hej@djuralfabetet.se');
+  assert.equal(sent[1].from, 'hej@djuralfabetet.se');
+  assert.equal(sent[1].replyTo, 'hej@djuralfabetet.se');
   assert.equal(sent[1].text.includes('Beställningsvara – skickas inom 2–3 veckor'), true);
   assert.equal(sent[1].text.includes('Tillverkas på beställning'), false);
   assert.equal(sent[1].text.includes('längre leveranstid'), false);
