@@ -107,7 +107,6 @@
         fullSet: false,
         region: region,
         names: names,
-        packageApplies: false,
         lettersOre: 0,
         fullSetOre: 0,
         goodsOre: 0,
@@ -122,9 +121,7 @@
       };
     }
 
-    const packageCfg = config.namePackage;
-    const packageApplies = count > 0 && packageCfg && packageCfg.when === 'exact' && count === packageCfg.letterCount;
-    const lettersOre = packageApplies ? packageCfg.priceOre : count * config.letterPriceOre;
+    const lettersOre = count * config.letterPriceOre;
     const fullSetOre = fullSet ? config.fullSetPriceOre : 0;
     const goodsOre = lettersOre + fullSetOre;
     const physical = count + (fullSet ? list.length : 0);
@@ -134,28 +131,18 @@
       : (fullSet ? config.shipping.swedenFullSetOre : config.shipping.swedenLettersOre);
 
     const lineItems = [];
-    if (packageApplies) {
-      const titleNames = names.length ? names.join(', ') : describeQty(qty, byLetter);
+    ALPHABET.forEach(function (letter) {
+      if (!qty[letter]) return;
+      const info = byLetter.get(letter);
+      const animal = info && info.animal ? ', ' + info.animal : '';
       lineItems.push({
-        name: (packageCfg.label + ': ' + titleNames).slice(0, 120),
-        description: describeQty(qty, byLetter).slice(0, 400),
-        unitAmount: packageCfg.priceOre,
-        quantity: 1
+        name: 'Bokstav ' + letter + animal,
+        description: 'CNC-skuren björkplywood, UV-tryck.',
+        unitAmount: config.letterPriceOre,
+        quantity: qty[letter],
+        imageFile: info && info.file ? info.file : null
       });
-    } else {
-      ALPHABET.forEach(function (letter) {
-        if (!qty[letter]) return;
-        const info = byLetter.get(letter);
-        const animal = info && info.animal ? ', ' + info.animal : '';
-        lineItems.push({
-          name: 'Bokstav ' + letter + animal,
-          description: 'CNC-skuren björkplywood, UV-tryck.',
-          unitAmount: config.letterPriceOre,
-          quantity: qty[letter],
-          imageFile: info && info.file ? info.file : null
-        });
-      });
-    }
+    });
     if (fullSet) {
       lineItems.push({
         name: config.fullSetLabel,
@@ -169,7 +156,6 @@
     if (count) summaryParts.push(describeQty(qty, byLetter));
     if (names.length) summaryParts.push('Namn: ' + names.join(', '));
     if (fullSet) summaryParts.push(config.fullSetLabel);
-    if (packageApplies) summaryParts.push(packageCfg.label);
 
     return {
       ok: true,
@@ -179,7 +165,6 @@
       fullSet: fullSet,
       region: region,
       names: names,
-      packageApplies: packageApplies,
       lettersOre: lettersOre,
       fullSetOre: fullSetOre,
       goodsOre: goodsOre,

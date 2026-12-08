@@ -507,19 +507,11 @@
     );
     panel.appendChild(totals);
 
-    if (order.packageApplies) {
-      const pack = document.createElement('p');
-      pack.textContent = config.namePackage.label + ': ' + config.namePackage.letterCount + ' bokstäver för ' + window.Shop.formatKr(config.namePackage.priceOre) + '.';
-      panel.appendChild(pack);
-    } else if (!order.fullSet && order.count > 0 && order.count < config.minLettersPerOrder) {
+    if (!order.fullSet && order.count > 0 && order.count < config.minLettersPerOrder) {
       const need = document.createElement('p');
+      need.className = 'note';
       need.textContent = 'Minst ' + config.minLettersPerOrder + ' bokstäver per beställning. Du har ' + order.count + '.';
       panel.appendChild(need);
-    } else if (!order.packageApplies && order.count === config.namePackage.letterCount - 1) {
-      const almost = document.createElement('p');
-      almost.className = 'note';
-      almost.textContent = 'En bokstav till så blir det namnpaketet, ' + config.namePackage.letterCount + ' för ' + window.Shop.formatKr(config.namePackage.priceOre) + '.';
-      panel.appendChild(almost);
     }
 
     const pay = document.createElement('button');

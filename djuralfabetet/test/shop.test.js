@@ -24,9 +24,9 @@ test('public domain and prices live in the config', function () {
   assert.equal(config.publicDomain.endsWith('.es'), false);
   assert.equal(config.letterPriceOre, 8900);
   assert.equal(config.minLettersPerOrder, 3);
-  assert.equal(config.namePackage.letterCount, 5);
-  assert.equal(config.namePackage.priceOre, 39900);
-  assert.equal(config.namePackage.when, 'exact');
+  assert.equal(config.namePackage, undefined);
+  assert.equal(JSON.stringify(config).includes('399'), false);
+  assert.equal(/namnpaket/i.test(JSON.stringify(config)), false);
   assert.equal(config.fullSetPriceOre, 189500);
   assert.equal(29 * config.letterPriceOre, 258100);
   assert.equal(29 * config.letterPriceOre - config.fullSetPriceOre, 68600);
@@ -62,6 +62,13 @@ test('four-letter example uses the letter price and Sweden shipping', function (
   const om = fs.readFileSync(path.join(root, 'om.html'), 'utf8');
   const mount = 'Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.';
   assert.equal(index.includes(visible), true);
+  assert.equal(index.includes('399'), false);
+  assert.equal(/namnpaket/i.test(index), false);
+  assert.equal(index.includes('data-price="namePackage"'), false);
+  assert.equal(index.includes('data-price="packageCount"'), false);
+  assert.equal(shop.includes('namePackage'), false);
+  assert.equal(shop.includes('namnpaket'), false);
+  assert.equal(shop.includes('399'), false);
   assert.equal(index.includes('>Skriv ditt barns namn<'), true);
   assert.equal(index.indexOf('id="skriv-namn"') < index.indexOf('class="frame hero"'), true);
   assert.equal(index.indexOf('id="namn"') < index.indexOf('id="grid"'), true);
@@ -116,7 +123,7 @@ test('accents are not stripped into other letters', function () {
   assert.deepEqual(parsed.skipped, ['é', 'ø']);
 });
 
-test('five letters use the name package, six do not', function () {
+test('every letter costs the letter price, including a five-letter name', function () {
   const five = order({
     letters: [
       { letter: 'M', qty: 1 },
@@ -127,10 +134,19 @@ test('five letters use the name package, six do not', function () {
     names: ['Majas']
   });
   assert.equal(five.count, 5);
-  assert.equal(five.packageApplies, true);
-  assert.equal(five.lettersOre, 39900);
+  assert.equal(five.lettersOre, 5 * 8900);
+  assert.equal(five.goodsOre, 5 * 8900);
   assert.equal(five.shippingOre, 6900);
+  assert.equal(five.totalOre, 5 * 8900 + 6900);
   assert.equal(five.meetsMin, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(five, 'packageApplies'), false);
+  const units = five.lineItems.reduce(function (sum, item) { return sum + item.quantity; }, 0);
+  assert.equal(units, 5);
+  five.lineItems.forEach(function (item) {
+    assert.equal(item.unitAmount, 8900);
+    assert.equal(item.name.startsWith('Bokstav '), true);
+  });
+  assert.equal(five.lineItems.some(function (item) { return item.quantity === 2 && item.name.indexOf('A') !== -1; }), true);
 
   const four = order({
     letters: [
@@ -141,17 +157,20 @@ test('five letters use the name package, six do not', function () {
     names: ['MAJA']
   });
   assert.equal(four.count, 4);
-  assert.equal(four.packageApplies, false);
   assert.equal(four.lettersOre, 4 * 8900);
   assert.equal(four.meetsMin, true);
 
   const two = order({ letters: [{ letter: 'B', qty: 2 }] });
   assert.equal(two.meetsMin, false);
   assert.equal(two.lettersOre, 2 * 8900);
+  assert.equal(two.lineItems[0].unitAmount, 8900);
+  assert.equal(two.lineItems[0].quantity, 2);
 
   const six = order({ letters: [{ letter: 'A', qty: 6 }] });
-  assert.equal(six.packageApplies, false);
   assert.equal(six.lettersOre, 6 * 8900);
+  assert.equal(six.lineItems.length, 1);
+  assert.equal(six.lineItems[0].unitAmount, 8900);
+  assert.equal(six.lineItems[0].quantity, 6);
 });
 
 test('full set and europe shipping come from the config', function () {
@@ -901,6 +920,18 @@ test('checkout keeps shipping, phone, and the test banner rule', function () {
   assert.equal(checkout.includes('phone_number_collection'), true);
   assert.equal(checkout.includes('automatic_tax'), false);
   assert.equal(/moms/i.test(checkout), false);
+  assert.equal(checkout.includes('namePackage'), false);
+  assert.equal(checkout.includes('packageApplies'), false);
+  assert.equal(checkout.includes("package:"), false);
+  const logic = fs.readFileSync(path.join(root, 'js', 'shop-logic.js'), 'utf8');
+  const site = fs.readFileSync(path.join(root, 'js', 'site.js'), 'utf8');
+  const frakt = fs.readFileSync(path.join(root, 'frakt.html'), 'utf8');
+  [checkout, logic, site, frakt, orders].forEach(function (source) {
+    assert.equal(source.includes('399'), false);
+    assert.equal(/namnpaket/i.test(source), false);
+  });
+  assert.equal(shop.includes('Minst \' + config.minLettersPerOrder + \' bokstäver per beställning. Du har \' + order.count'), true);
+  assert.equal(checkout.includes('Minst \' + config.minLettersPerOrder + \' bokstäver per beställning.'), true);
   assert.equal(shop.includes("checkout.mode === 'test'"), true);
   assert.equal(index.includes('id="testlage" hidden'), true);
   assert.equal(orders.includes('Momsbefriad enligt småföretagarundantaget'), true);
@@ -910,7 +941,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261208a');
+  assert.equal(version, '20261208b');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=' + version), true);

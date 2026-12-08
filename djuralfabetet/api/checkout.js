@@ -101,8 +101,7 @@ async function handler(req, res) {
         names: order.names.join(' | ').slice(0, 500),
         full_set: order.fullSet ? 'yes' : 'no',
         stock_qty: compactQty(order.qty).slice(0, 500),
-        region: order.region,
-        package: order.packageApplies ? 'yes' : 'no'
+        region: order.region
       }
     };
 
