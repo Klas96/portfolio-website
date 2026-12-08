@@ -23,7 +23,6 @@
 
   const prices = {
     letter: config.letterPriceOre,
-    namePackage: config.namePackage.priceOre,
     fullSet: config.fullSetPriceOre,
     shipSeLetters: config.shipping.swedenLettersOre,
     shipSeSet: config.shipping.swedenFullSetOre,
@@ -33,7 +32,6 @@
   document.querySelectorAll('[data-price]').forEach(function (el) {
     const key = el.getAttribute('data-price');
     if (key === 'min') el.textContent = String(config.minLettersPerOrder);
-    else if (key === 'packageCount') el.textContent = String(config.namePackage.letterCount);
     else if (key === 'grams') el.textContent = String(config.shipping.swedenLettersMaxGrams);
     else if (prices[key] != null && window.Shop) el.textContent = window.Shop.formatKr(prices[key]);
   });
