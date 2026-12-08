@@ -77,7 +77,7 @@
   <meta name="theme-color" content="#f3ecdf">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/shop.css">
+  <link rel="stylesheet" href="/css/shop.css?v=20261208a">
 </head>
 <body class="shop">
   <a class="skip" href="#innehall">Hoppa till innehållet</a>
@@ -93,6 +93,10 @@
   </header>
   <main id="innehall">
     <div class="wrap">
+      <div class="name-cta">
+        <button class="btn" id="skriv-namn" type="button">Skriv ditt barns namn</button>
+        <p class="example-price" id="exempel-pris" data-example-price>Namn med 4 bokstäver: 356 kr + 69 kr frakt</p>
+      </div>
       <figure class="frame hero">
         <picture>
           <source type="image/webp" srcset="/images/photos/djuralfabet-vit-640.webp 640w, /images/photos/djuralfabet-vit-960.webp 960w, /images/photos/djuralfabet-vit-1280.webp 1280w, /images/photos/djuralfabet-vit-1800.webp 1800w, /images/photos/djuralfabet-vit-2400.webp 2400w" sizes="(min-width: 1104px) 1080px, calc(100vw - 1.5rem)">
@@ -125,6 +129,8 @@
           <input id="namn" name="namn" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Till exempel Maja" lang="sv">
           <button class="btn" id="add-name" type="button">Lägg till namnet</button>
         </div>
+        <p class="delivery" id="leveranstid">Leveranstid: 1–2 veckor för varor i lager, 2–3 veckor för beställningsvaror</p>
+        <p class="mount-note">Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.</p>
         <p class="help">Å, Ä och Ö är egna bokstäver. Samma bokstav flera gånger räknas var för sig, så Maja är fyra bokstäver.</p>
         <p class="skipped" id="skipped" role="status"></p>
         <div class="preview" id="preview" aria-live="polite"></div>
@@ -172,6 +178,8 @@
           <h2 id="set-rubrik">Hela alfabetet</h2>
           <p>Alla 29 bokstäver, A till Ö, för <span data-price="fullSet">1 895 kr</span>. Du sparar 686 kr jämfört med 29 × 89 kr = 2 581 kr. CNC-skurna i björkplywood och UV-tryckta.</p>
           <button class="btn" id="add-set" type="button">Lägg till hela setet</button>
+          <p class="delivery" id="set-leveranstid">Leveranstid: 1–2 veckor för varor i lager, 2–3 veckor för beställningsvaror</p>
+          <p class="mount-note">Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.</p>
           <p class="help"><a href="https://www.etsy.com/shop/Djuralfabetet">Finns också på Etsy</a></p>
         </div>
       </section>
@@ -183,7 +191,6 @@
       <p><a data-email href="mailto:hej@djuralfabetet.se">hej@djuralfabetet.se</a></p>
       <p><a href="https://www.etsy.com/shop/Djuralfabetet">Finns också på Etsy</a></p>
       <p><a href="/kopvillkor.html">Köpvillkor</a> · <a href="/integritetspolicy.html">Integritetspolicy</a></p>
-      <p data-ship-note></p>
     </div>
   </footer>
   <div class="dock">
@@ -203,7 +210,7 @@
       <p class="status" id="kassa-status" role="status"></p>
     </div>
   </div>
-  <link rel="preload" href="/letters.json?v=20261205c" as="fetch">
+  <link rel="preload" href="/letters.json?v=20261208a" as="fetch">
   <script>
     (function () {
       var film = document.querySelector('[data-factory-film]');
@@ -234,8 +241,8 @@
       watcher.observe(film);
     })();
   </script>
-  <script src="/js/shop-logic.js?v=20261205c"></script>
-  <script src="/js/site.js"></script>
-  <script src="/js/shop.js?v=20261205c"></script>
+  <script src="/js/shop-logic.js?v=20261208a"></script>
+  <script src="/js/site.js?v=20261208a"></script>
+  <script src="/js/shop.js?v=20261208a"></script>
 </body>
 </html>

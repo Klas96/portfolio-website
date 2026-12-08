@@ -37,6 +37,55 @@ test('public domain and prices live in the config', function () {
   assert.equal(config.shipping.europeOre, 35000);
 });
 
+test('four-letter example uses the letter price and Sweden shipping', function () {
+  const line = Shop.exampleNameLine(config);
+  const visible = line.replace(/\u00a0/g, ' ');
+  assert.equal(4 * config.letterPriceOre, 35600);
+  assert.equal(config.shipping.swedenLettersOre, 6900);
+  assert.equal(visible, 'Namn med 4 bokstäver: 356 kr + 69 kr frakt');
+  assert.equal(line.includes('399'), false);
+  const six = Shop.exampleNameLine(config, 6).replace(/\u00a0/g, ' ');
+  assert.equal(six, 'Namn med 6 bokstäver: 534 kr + 69 kr frakt');
+  assert.equal(six.includes('399'), false);
+  assert.equal(Shop.deliveryKind(null), 'unknown');
+  assert.equal(Shop.deliveryKind([]), 'unknown');
+  assert.equal(Shop.deliveryKind([false, false]), 'stock');
+  assert.equal(Shop.deliveryKind([true]), 'backorder');
+  assert.equal(Shop.deliveryKind([false, true]), 'mixed');
+  assert.equal(Shop.deliveryText('stock'), 'Leveranstid: 1–2 veckor');
+  assert.equal(Shop.deliveryText('backorder'), 'Leveranstid: 2–3 veckor');
+  const both = 'Leveranstid: 1–2 veckor för varor i lager, 2–3 veckor för beställningsvaror';
+  assert.equal(Shop.deliveryText('unknown'), both);
+  assert.equal(Shop.deliveryText('mixed'), both);
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const shop = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const om = fs.readFileSync(path.join(root, 'om.html'), 'utf8');
+  const mount = 'Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.';
+  assert.equal(index.includes(visible), true);
+  assert.equal(index.includes('>Skriv ditt barns namn<'), true);
+  assert.equal(index.indexOf('id="skriv-namn"') < index.indexOf('class="frame hero"'), true);
+  assert.equal(index.indexOf('id="namn"') < index.indexOf('id="grid"'), true);
+  const addAt = index.indexOf('id="add-name"');
+  const setAt = index.indexOf('id="add-set"');
+  assert.equal(index.indexOf(both, addAt) > addAt, true);
+  assert.equal(index.indexOf(mount, addAt) > index.indexOf(both, addAt), true);
+  assert.equal(index.indexOf(both, setAt) > setAt, true);
+  assert.equal(index.indexOf(mount, setAt) > index.indexOf(both, setAt), true);
+  assert.equal(index.includes('Fraktpriserna är uppskattningar och kan ändras'), false);
+  assert.equal(index.includes('data-ship-note'), false);
+  assert.equal(shop.includes('config.shipping.note'), false);
+  assert.equal(shop.includes(mount), true);
+  const gridFn = shop.slice(shop.indexOf('function renderGrid'), shop.indexOf('function renderCart'));
+  assert.equal(gridFn.includes('Beställningsvara'), false);
+  assert.equal(gridFn.includes('häftmassa'), false);
+  assert.equal(om.includes('Bokstäver att hålla i'), false);
+  assert.equal(om.includes('hålla i'), false);
+  assert.equal(om.includes('konfigurationsfil'), false);
+  assert.equal(om.includes('på väggen'), true);
+  assert.equal(om.includes('barnrummet'), true);
+  assert.equal(om.includes('inte en leksak'), true);
+});
+
 test('MAJA is four letters and two A', function () {
   assert.deepEqual(Shop.parseName('MAJA').letters, ['M', 'A', 'J', 'A']);
   assert.deepEqual(Shop.parseName('maja').letters, ['M', 'A', 'J', 'A']);
@@ -861,7 +910,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261205c');
+  assert.equal(version, '20261208a');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=' + version), true);

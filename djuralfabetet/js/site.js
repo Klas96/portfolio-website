@@ -38,6 +38,12 @@
     else if (prices[key] != null && window.Shop) el.textContent = window.Shop.formatKr(prices[key]);
   });
 
+  if (window.Shop && window.Shop.exampleNameLine) {
+    document.querySelectorAll('[data-example-price]').forEach(function (el) {
+      el.textContent = window.Shop.exampleNameLine(config);
+    });
+  }
+
   document.querySelectorAll('[data-ship-note]').forEach(function (el) {
     if (config.shipping.estimates) el.textContent = config.shipping.note;
   });

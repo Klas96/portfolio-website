@@ -22,6 +22,7 @@
   let checkout = { open: false, message: 'Kassan öppnar snart' };
   let stockCounts = null;
   let lettersReady = false;
+  const MOUNT_LINE = 'Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.';
 
   const assetV = (function () {
     try {
@@ -54,6 +55,20 @@
       addName();
     }
   });
+
+  const jumpBtn = document.querySelector('#skriv-namn');
+  if (jumpBtn) {
+    jumpBtn.addEventListener('click', function () {
+      let reduce = false;
+      try {
+        reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch (err) { /* keep the smooth scroll */ }
+      try {
+        input.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      } catch (err) { /* focus still moves to the field */ }
+      input.focus();
+    });
+  }
 
   const cancelled = document.querySelector('#avbruten');
   if (cancelled && new URLSearchParams(location.search).get('avbruten') === '1') cancelled.hidden = false;
@@ -148,6 +163,7 @@
       if (!stock || stock.ok !== true || !stock.counts) return;
       stockCounts = stock.counts;
       if (!lettersReady) return;
+      paintDelivery();
       if (config) renderCart();
     }).catch(function () {});
   }
@@ -227,6 +243,7 @@
     renderPreview();
     renderGrid();
     renderCart();
+    paintDelivery();
     const order = currentOrder();
     const physical = order.ok ? order.physical : 0;
     const total = order.ok ? window.Shop.formatKr(order.totalOre) : '';
@@ -254,6 +271,43 @@
     });
   }
 
+  function nameBackorderFlags() {
+    if (!stockCounts || !lettersReady) return null;
+    const parsed = window.Shop.parseName(input.value);
+    if (!parsed.letters.length) return null;
+    const extra = {};
+    parsed.letters.forEach(function (letter) {
+      extra[letter] = (extra[letter] || 0) + 1;
+    });
+    return Object.keys(extra).map(function (letter) {
+      const have = Number(stockCounts[letter]);
+      const want = (state.letters[letter] || 0) + extra[letter];
+      return have <= 0 || want > have;
+    });
+  }
+
+  function cartBackorderFlags() {
+    if (!stockCounts) return null;
+    const flags = [];
+    window.Shop.ALPHABET.forEach(function (letter) {
+      if (!state.letters[letter]) return;
+      flags.push(letterBackorder(letter));
+    });
+    if (state.fullSet) flags.push(setBackorder());
+    return flags.length ? flags : null;
+  }
+
+  function paintDelivery() {
+    if (!window.Shop.deliveryText || !window.Shop.deliveryKind) return;
+    const nameLine = document.querySelector('#leveranstid');
+    if (nameLine) nameLine.textContent = window.Shop.deliveryText(window.Shop.deliveryKind(nameBackorderFlags()));
+    const setLine = document.querySelector('#set-leveranstid');
+    if (setLine) {
+      const flags = stockCounts ? [setBackorder()] : null;
+      setLine.textContent = window.Shop.deliveryText(window.Shop.deliveryKind(flags));
+    }
+  }
+
   function renderPreview() {
     const parsed = window.Shop.parseName(input.value);
     preview.replaceChildren();
@@ -274,6 +328,7 @@
     skippedEl.textContent = parsed.skipped.length
       ? 'De här tecknen finns inte i alfabetet: ' + parsed.skipped.join(' ')
       : '';
+    paintDelivery();
   }
 
   function tile(letter) {
@@ -443,13 +498,6 @@
     );
     panel.appendChild(ship);
 
-    if (config.shipping.estimates) {
-      const note = document.createElement('p');
-      note.className = 'note';
-      note.textContent = config.shipping.note;
-      panel.appendChild(note);
-    }
-
     const totals = document.createElement('div');
     totals.className = 'totals';
     totals.append(
@@ -504,6 +552,14 @@
       document.createTextNode('.')
     );
     panel.appendChild(consent);
+    const shipTime = document.createElement('p');
+    shipTime.className = 'delivery';
+    shipTime.textContent = window.Shop.deliveryText(window.Shop.deliveryKind(cartBackorderFlags()));
+    const mount = document.createElement('p');
+    mount.className = 'mount-note';
+    mount.textContent = MOUNT_LINE;
+    panel.appendChild(shipTime);
+    panel.appendChild(mount);
     panel.appendChild(pay);
     const live = document.querySelector('#kassa-status');
     if (live && !checkout.open) live.textContent = 'Kassan öppnar snart';
