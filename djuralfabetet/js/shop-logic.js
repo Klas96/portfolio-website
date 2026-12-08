@@ -198,12 +198,35 @@
     return 'https://' + config.publicDomain;
   }
 
+  function exampleNameLine(config, letterCount) {
+    const n = letterCount == null ? 4 : letterCount;
+    const goods = n * config.letterPriceOre;
+    const ship = config.shipping.swedenLettersOre;
+    return 'Namn med ' + n + ' bokstäver: ' + formatKr(goods) + ' + ' + formatKr(ship) + ' frakt';
+  }
+
+  function deliveryKind(backorderFlags) {
+    if (!Array.isArray(backorderFlags) || backorderFlags.length === 0) return 'unknown';
+    if (backorderFlags.every(Boolean)) return 'backorder';
+    if (backorderFlags.some(Boolean)) return 'mixed';
+    return 'stock';
+  }
+
+  function deliveryText(kind) {
+    if (kind === 'stock') return 'Leveranstid: 1–2 veckor';
+    if (kind === 'backorder') return 'Leveranstid: 2–3 veckor';
+    return 'Leveranstid: 1–2 veckor för varor i lager, 2–3 veckor för beställningsvaror';
+  }
+
   return {
     ALPHABET: ALPHABET,
     parseName: parseName,
     formatKr: formatKr,
     buildOrder: buildOrder,
     shippingLabel: shippingLabel,
-    publicOrigin: publicOrigin
+    publicOrigin: publicOrigin,
+    exampleNameLine: exampleNameLine,
+    deliveryKind: deliveryKind,
+    deliveryText: deliveryText
   };
 });

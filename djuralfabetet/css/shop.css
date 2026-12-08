@@ -98,6 +98,23 @@ h1 { font-size: clamp(2.7rem, 10vw, 5rem); margin: 0.2rem 0 0.4rem; }
 h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
 .lede { font-size: 1.15rem; max-width: 38rem; margin: 0; }
 .intro { padding: 0.2rem 0 0.4rem; }
+.name-cta {
+  margin: 0.35rem 0 0.85rem;
+  display: grid;
+  gap: 0.4rem;
+  max-width: 28rem;
+}
+.name-cta .btn {
+  width: 100%;
+  min-height: 3.4rem;
+  font-size: 1.12rem;
+}
+.example-price { margin: 0; font-weight: 650; }
+.delivery { margin: 0.75rem 0 0.15rem; color: var(--muted); }
+.mount-note { margin: 0 0 0.35rem; color: var(--muted); }
+.offer .delivery { margin: 0.75rem 0 0.15rem; }
+.offer .mount-note { margin: 0 0 0.35rem; }
+#namn { scroll-margin-top: 5.75rem; }
 .hero { margin: 0.85rem 0 0.3rem; }
 .hero img, .name-photo img, .alphabet-photo img { display: block; width: 100%; height: auto; }
 .alphabet-photo .frame { max-width: 28rem; margin: 0.4rem auto 0; }
