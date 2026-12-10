@@ -23,6 +23,7 @@
   let stockCounts = null;
   let lettersReady = false;
   const MOUNT_LINE = 'Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.';
+  const CHRISTMAS_LINE = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
 
   const assetV = (function () {
     try {
@@ -547,10 +548,14 @@
     const shipTime = document.createElement('p');
     shipTime.className = 'delivery';
     shipTime.textContent = window.Shop.deliveryText(window.Shop.deliveryKind(cartBackorderFlags()));
+    const christmas = document.createElement('p');
+    christmas.className = 'delivery';
+    christmas.textContent = CHRISTMAS_LINE;
     const mount = document.createElement('p');
     mount.className = 'mount-note';
     mount.textContent = MOUNT_LINE;
     panel.appendChild(shipTime);
+    panel.appendChild(christmas);
     panel.appendChild(mount);
     panel.appendChild(pay);
     const live = document.querySelector('#kassa-status');

@@ -74,10 +74,14 @@ test('four-letter example uses the letter price and Sweden shipping', function (
   assert.equal(index.indexOf('id="namn"') < index.indexOf('id="grid"'), true);
   const addAt = index.indexOf('id="add-name"');
   const setAt = index.indexOf('id="add-set"');
+  const deadline = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
   assert.equal(index.indexOf(both, addAt) > addAt, true);
-  assert.equal(index.indexOf(mount, addAt) > index.indexOf(both, addAt), true);
+  assert.equal(index.indexOf(deadline, addAt) > index.indexOf(both, addAt), true);
+  assert.equal(index.indexOf(mount, addAt) > index.indexOf(deadline, addAt), true);
   assert.equal(index.indexOf(both, setAt) > setAt, true);
-  assert.equal(index.indexOf(mount, setAt) > index.indexOf(both, setAt), true);
+  assert.equal(index.indexOf(deadline, setAt) > index.indexOf(both, setAt), true);
+  assert.equal(index.indexOf(mount, setAt) > index.indexOf(deadline, setAt), true);
+  assert.equal(index.indexOf(deadline) < index.indexOf('id="testlage"'), true);
   assert.equal(index.includes('Fraktpriserna är uppskattningar och kan ändras'), false);
   assert.equal(index.includes('data-ship-note'), false);
   assert.equal(shop.includes('config.shipping.note'), false);
@@ -91,6 +95,44 @@ test('four-letter example uses the letter price and Sweden shipping', function (
   assert.equal(om.includes('på väggen'), true);
   assert.equal(om.includes('barnrummet'), true);
   assert.equal(om.includes('inte en leksak'), true);
+  assert.equal(shop.includes(deadline), true);
+  assert.equal(fs.readFileSync(path.join(root, 'frakt.html'), 'utf8').includes(deadline), true);
+});
+
+test('christmas order deadline is 16/12 and only for letters in stock', function () {
+  const sentence = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
+  const stock = 'Leveranstid: 1–2 veckor';
+  const made = 'Leveranstid: 2–3 veckor';
+  const both = 'Leveranstid: 1–2 veckor för varor i lager, 2–3 veckor för beställningsvaror';
+  const logic = fs.readFileSync(path.join(root, 'js', 'shop-logic.js'), 'utf8');
+  const terms = fs.readFileSync(path.join(root, 'kopvillkor.html'), 'utf8');
+  assert.equal(logic.includes(stock), true);
+  assert.equal(logic.includes(made), true);
+  assert.equal(logic.includes(both), true);
+  assert.equal(terms.includes('Varor som finns i lager skickar vi inom 1–2 veckor. Beställningsvaror tillverkas när du har beställt och skickas inom 2–3 veckor.'), true);
+  assert.equal(terms.includes('före jul'), false);
+  function walk(dir) {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
+      if (entry.name === 'node_modules' || entry.name === 'images' || entry.name === 'fonts' || entry.name === 'test') return;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        return;
+      }
+      if (!/\.(html|js|json|css|txt|xml|md)$/.test(entry.name)) return;
+      const text = fs.readFileSync(full, 'utf8');
+      assert.equal(text.includes('10/12'), false, full);
+      assert.equal(/10 december/i.test(text), false, full);
+      assert.equal(text.includes('sista beställningsdag'), false, full);
+      text.split(/\n/).forEach(function (line) {
+        if (/beställningsvar/i.test(line)) {
+          assert.equal(/före jul|julafton/i.test(line), false, full + ': ' + line);
+        }
+      });
+    });
+  }
+  walk(root);
+  assert.equal(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes(sentence), true);
 });
 
 test('MAJA is four letters and two A', function () {
