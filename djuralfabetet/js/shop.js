@@ -43,6 +43,14 @@
     }
   })();
 
+  function trackShop(event, params) {
+    try {
+      const tracker = window.ShopTracking;
+      if (!tracker || typeof tracker.track !== 'function') return;
+      tracker.track(event, params);
+    } catch (err) { /* tracking must not block the shop */ }
+  }
+
   const state = load();
   const incoming = readIncomingName();
   if (incoming) input.value = incoming;
@@ -103,6 +111,13 @@
   const testBanner = document.querySelector('#testlage');
   if (testBanner && checkout.mode === 'test') testBanner.hidden = false;
   render();
+  trackShop('ViewContent', {
+    content_name: 'Namnbokstav i björkplywood',
+    content_type: 'product',
+    content_ids: ['letter'],
+    value: config.letterPriceOre / 100,
+    currency: 'SEK'
+  });
 
   addBtn.addEventListener('click', addName);
   fullSetBtn.addEventListener('click', function () {
@@ -110,7 +125,15 @@
       openCart();
       return;
     }
-    change(function () { state.fullSet = true; });
+    const added = change(function () { state.fullSet = true; });
+    if (!added) return;
+    trackShop('AddToCart', {
+      content_name: config.fullSetLabel,
+      content_type: 'product',
+      content_ids: ['full-set'],
+      value: config.fullSetPriceOre / 100,
+      currency: 'SEK'
+    });
     say('Lade till hela alfabetet.');
     openCart();
   });
@@ -234,6 +257,13 @@
       state.names.push({ text: typed, letters: parsed.letters.slice() });
     });
     if (!ok) return;
+    trackShop('AddToCart', {
+      content_name: typed,
+      content_type: 'product',
+      content_ids: parsed.letters.slice(),
+      value: parsed.letters.length * config.letterPriceOre / 100,
+      currency: 'SEK'
+    });
     say('Lade till ' + typed + ', ' + parsed.letters.length + ' bokstäver.');
     input.value = '';
     rememberName('');
@@ -392,7 +422,15 @@
         const ok = change(function () {
           state.letters[item.letter] = (state.letters[item.letter] || 0) + 1;
         });
-        if (ok) say('Lade till ' + item.letter + '.');
+        if (!ok) return;
+        trackShop('AddToCart', {
+          content_name: item.letter,
+          content_type: 'product',
+          content_ids: [item.letter],
+          value: config.letterPriceOre / 100,
+          currency: 'SEK'
+        });
+        say('Lade till ' + item.letter + '.');
       });
       grid.appendChild(button);
     });
@@ -453,7 +491,15 @@
         }),
         textNode(String(qty)),
         stepper('Öka ' + letter, '+', function () {
-          change(function () { state.letters[letter] += 1; });
+          const ok = change(function () { state.letters[letter] += 1; });
+          if (!ok) return;
+          trackShop('AddToCart', {
+            content_name: letter,
+            content_type: 'product',
+            content_ids: [letter],
+            value: config.letterPriceOre / 100,
+            currency: 'SEK'
+          });
         })
       );
       row.append(label, controls);
@@ -614,6 +660,11 @@
       return;
     }
     if (live) live.textContent = 'Öppnar kassan…';
+    trackShop('InitiateCheckout', {
+      value: order.totalOre / 100,
+      currency: 'SEK',
+      num_items: order.physical
+    });
     try {
       const response = await fetch('/api/checkout', {
         method: 'POST',

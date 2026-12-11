@@ -15,7 +15,7 @@
   <meta name="theme-color" content="#f3ecdf">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/shop.css">
+  <link rel="stylesheet" href="/css/shop.css?v=20261211a">
 </head>
 <body>
   <a class="skip" href="#innehall">Hoppa till innehållet</a>
@@ -32,7 +32,7 @@
   <main id="innehall" class="wrap prose narrow">
     <p class="eyebrow">Integritetspolicy</p>
     <h1>Integritetspolicy</h1>
-    <p>Senast uppdaterad: 5 december 2026</p>
+    <p>Senast uppdaterad: 11 december 2026</p>
     <h2>Personuppgiftsansvarig</h2>
     <p class="seller">
       Enskild firma Klas Magnus Holmgren (Djuralfabetet)<br>
@@ -60,7 +60,8 @@
     <h2>Hur länge vi sparar uppgifterna</h2>
     <p>Orderuppgifter sparas i sju år efter utgången av det år köpet gjordes, eftersom bokföringslagen kräver det. Övrig kontakt raderar vi när den inte längre behövs.</p>
     <h2>Cookies</h2>
-    <p>Hemsidan sätter inga egna cookies. Varukorgen och det namn du skriver in sparas i din webbläsares lokala lagring (local storage), eftersom det behövs för att korgen ska fungera. Uppgifterna stannar på din enhet. När du betalar kan Stripe använda nödvändiga cookies för att genomföra betalningen säkert. Vi använder ingen analys, reklam eller spårning.</p>
+    <p>Hemsidan sätter inga egna cookies. Varukorgen och det namn du skriver in sparas i din webbläsares lokala lagring (local storage), eftersom det behövs för att korgen ska fungera. Uppgifterna stannar på din enhet. När du betalar kan Stripe använda nödvändiga cookies för att genomföra betalningen säkert. Valet Godkänn eller Neka sparas i webbläsaren.</p>
+    <p>Om du trycker Godkänn laddar vi Meta Pixel och Google Ads. Meta Pixel är Metas verktyg för att mäta besök och köp. Google Ads är Googles annonsverktyg, och vi använder det för att se om ett köp hör till en annons. Annonser kan använda uppgifterna. Båda laddas bara efter Godkänn. Trycker du Neka laddas de inte, och vi skickar inget till Meta eller Google.</p>
     <h2>Dina rättigheter</h2>
     <p>Du har rätt att få veta vilka uppgifter vi har om dig och att få felaktiga uppgifter rättade. Du kan också begära att uppgifterna raderas, att behandlingen begränsas, eller invända mot behandling som bygger på berättigat intresse. Du har även rätt att få ut dina uppgifter i ett maskinläsbart format. Kontakta oss på hej@djuralfabetet.se. Uppgifter som vi enligt lag måste spara kan vi inte radera förrän tiden har gått ut.</p>
     <p>Om du tycker att vi hanterar dina uppgifter fel kan du klaga hos Integritetsskyddsmyndigheten (IMY), <a href="https://www.imy.se">www.imy.se</a>.</p>
@@ -73,6 +74,14 @@
       <p><a href="/kopvillkor.html">Köpvillkor</a> · <a href="/integritetspolicy.html" aria-current="page">Integritetspolicy</a></p>
     </div>
   </footer>
+  <div class="cookie-banner" id="cookie-banner" role="dialog" aria-labelledby="cookie-banner-title" hidden>
+    <p id="cookie-banner-title">Vi mäter besök och köp med Meta Pixel och Google Ads. Annonser kan använda det. Det laddas bara om du trycker Godkänn. <a href="/integritetspolicy.html">Integritetspolicy</a></p>
+    <div class="cookie-banner-actions">
+      <button class="btn" id="cookie-accept" type="button">Godkänn</button>
+      <button class="btn secondary" id="cookie-deny" type="button">Neka</button>
+    </div>
+  </div>
+  <script src="/js/tracking.js?v=20261211a"></script>
   <script src="/js/shop-logic.js?v=20261208b"></script>
   <script src="/js/site.js?v=20261208b"></script>
 </body>

@@ -392,7 +392,7 @@ test('shop pages do not link the portfolio, Irma, or the podcast', function () {
   assert.equal(JSON.stringify(vercel).includes('djuralfabetet.se'), false);
 });
 
-test('shop pages self-host Fraunces and Outfit and do not call Google', function () {
+test('shop pages self-host Fraunces and Outfit and load Google Ads only from the consent script', function () {
   function walk(dir) {
     fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
       if (entry.name === 'node_modules' || entry.name === 'test' || entry.name === 'fonts') return;
@@ -403,7 +403,9 @@ test('shop pages self-host Fraunces and Outfit and do not call Google', function
       }
       if (!/\.(html|js|json|css|svg)$/.test(entry.name)) return;
       const text = fs.readFileSync(full, 'utf8');
-      assert.equal(/googleapis|gstatic|google-analytics|googletagmanager|fonts\.google/i.test(text), false, full);
+      assert.equal(/googleapis|gstatic|google-analytics|fonts\.google/i.test(text), false, full);
+      const adsLoader = full.endsWith(path.join('js', 'tracking.js'));
+      if (!adsLoader) assert.equal(/googletagmanager/i.test(text), false, full);
     });
   }
   walk(root);
@@ -983,11 +985,11 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261208b');
+  assert.equal(version, '20261211a');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
-  assert.equal(index.includes('/js/shop-logic.js?v=' + version), true);
-  assert.equal(index.includes('/letters.json?v=' + version), true);
+  assert.equal(index.includes('/js/shop-logic.js?v=20261208b'), true);
+  assert.equal(index.includes('/letters.json?v=20261208b'), true);
   assert.equal(index.includes('src="/js/shop.js?v=' + version + '"'), true);
 
   const shopSrc = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
@@ -1247,9 +1249,206 @@ test('thank-you page clears the cart once the checkout session is ok', async fun
   assert.equal(cancelled.stored, cart);
 });
 
+test('consent gates Meta Pixel and the Google Ads purchase conversion', async function () {
+  const Tracking = require('../js/tracking.js');
+  const meta = '123456789012345';
+  const aw = 'AW-123456789';
+  const label = 'AbC123xyz';
+  const metaSrc = 'https://connect.facebook.net/en_US/fbevents.js';
+  const gtagSrc = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(aw);
+  const pages = ['index.html', 'om.html', 'frakt.html', 'kontakt.html', 'tack.html', 'kopvillkor.html', 'integritetspolicy.html'];
+  const verify = 'content="_rjn95bxV8xOaX_T0TtzKXNm-vTLeJDOSxQEibny5b4"';
+  pages.forEach(function (file) {
+    const page = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.equal(page.includes(verify), true, file);
+    assert.equal(page.includes('id="cookie-banner"'), true, file);
+    assert.equal(page.includes('>Godkänn<'), true, file);
+    assert.equal(page.includes('>Neka<'), true, file);
+    assert.equal(page.includes('/js/tracking.js?v=20261211a'), true, file);
+    assert.equal(/fbevents|connect\.facebook\.net|googletagmanager|fbq\(/.test(page), false, file);
+  });
+  const policy = fs.readFileSync(path.join(root, 'integritetspolicy.html'), 'utf8');
+  assert.equal(policy.includes('Meta Pixel'), true);
+  assert.equal(policy.includes('Google Ads'), true);
+  assert.equal(policy.includes('Båda laddas bara efter Godkänn.'), true);
+  assert.equal(policy.includes('Trycker du Neka laddas de inte'), true);
+  const lager = fs.readFileSync(path.join(root, 'lager.html'), 'utf8');
+  assert.equal(lager.includes('tracking.js'), false);
+  assert.equal(lager.includes('cookie-banner'), false);
+  assert.equal(config.metaPixelId, '');
+  assert.equal(config.googleAdsId, '');
+  assert.equal(config.googleAdsPurchaseLabel, '');
+  assert.deepEqual(Tracking.readIds(config), { meta: '', google: '', label: '' });
+  assert.deepEqual(Tracking.readIds({ metaPixelId: '   ', googleAdsId: 'AW-XXXXXXXXX', googleAdsPurchaseLabel: '' }), { meta: '', google: '', label: '' });
+  const shopSrc = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const tackSrc = fs.readFileSync(path.join(root, 'js', 'tack.js'), 'utf8');
+  assert.equal(shopSrc.includes("trackShop('ViewContent'"), true);
+  assert.equal(shopSrc.includes("trackShop('AddToCart'"), true);
+  assert.equal(shopSrc.includes("trackShop('InitiateCheckout'"), true);
+  assert.equal(tackSrc.includes("track('Purchase'"), true);
+  assert.equal(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes('Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)'), true);
+
+  const empty = harness(Tracking, { metaPixelId: '', googleAdsId: '', googleAdsPurchaseLabel: '' });
+  empty.tracker.track('ViewContent', { value: 89, currency: 'SEK' });
+  empty.tracker.track('AddToCart', { value: 89, currency: 'SEK' });
+  empty.tracker.track('InitiateCheckout', { value: 336, currency: 'SEK' });
+  empty.accept.click();
+  await empty.tracker.ready;
+  empty.tracker.track('Purchase', { sessionId: 'cs_empty', value: 336, currency: 'SEK' });
+  assert.equal(empty.scripts.length, 0);
+  assert.equal(empty.fbq.length, 0);
+  assert.equal(empty.gtag.length, 0);
+
+  const denied = harness(Tracking, {
+    metaPixelId: meta,
+    googleAdsId: aw,
+    googleAdsPurchaseLabel: label
+  });
+  denied.tracker.track('AddToCart', { value: 89, currency: 'SEK' });
+  denied.tracker.track('Purchase', { sessionId: 'cs_denied', value: 336, currency: 'SEK' });
+  denied.deny.click();
+  await denied.tracker.ready;
+  denied.tracker.track('Purchase', { sessionId: 'cs_denied_late', value: 336, currency: 'SEK' });
+  assert.equal(denied.scripts.length, 0);
+  assert.equal(denied.fbq.length, 0);
+  assert.equal(denied.gtag.length, 0);
+  assert.equal(denied.banner.hidden, true);
+
+  const granted = harness(Tracking, { metaPixelId: meta });
+  granted.tracker.track('ViewContent', { content_ids: ['letter'], value: 89, currency: 'SEK' });
+  granted.tracker.track('AddToCart', { content_ids: ['A'], value: 89, currency: 'SEK' });
+  granted.tracker.track('InitiateCheckout', { value: 336, currency: 'SEK', num_items: 4 });
+  assert.equal(granted.fbq.length, 0);
+  assert.equal(granted.banner.hidden, false);
+  granted.accept.click();
+  await granted.tracker.ready;
+  assert.deepEqual(granted.fbq.map(function (call) { return call[0] + ' ' + call[1]; }), [
+    'init ' + meta,
+    'track PageView',
+    'track ViewContent',
+    'track AddToCart',
+    'track InitiateCheckout'
+  ]);
+  assert.deepEqual(granted.scripts, [metaSrc]);
+  assert.equal(granted.gtag.length, 0);
+  granted.tracker.track('Purchase', { sessionId: 'cs_once', value: 336, currency: 'SEK' });
+  granted.tracker.track('Purchase', { sessionId: 'cs_once', value: 336, currency: 'SEK' });
+  const purchases = granted.fbq.filter(function (call) { return call[1] === 'Purchase'; });
+  assert.equal(purchases.length, 1);
+  assert.equal(purchases[0][2].value, 336);
+  assert.equal(purchases[0][2].currency, 'SEK');
+  assert.equal(purchases[0][3].eventID, 'cs_once');
+
+  const reloaded = harness(Tracking, { metaPixelId: meta }, granted.mem);
+  await reloaded.tracker.ready;
+  reloaded.tracker.track('Purchase', { sessionId: 'cs_once', value: 336, currency: 'SEK' });
+  reloaded.tracker.track('Purchase', { sessionId: 'cs_next', value: 189, currency: 'SEK' });
+  const reloadedPurchases = reloaded.fbq.filter(function (call) { return call[1] === 'Purchase'; });
+  assert.equal(reloadedPurchases.length, 1);
+  assert.equal(reloadedPurchases[0][3].eventID, 'cs_next');
+
+  const noGoogle = harness(Tracking, { googleAdsId: '', googleAdsPurchaseLabel: label });
+  noGoogle.accept.click();
+  await noGoogle.tracker.ready;
+  noGoogle.tracker.track('Purchase', { sessionId: 'cs_label_only', value: 336, currency: 'SEK' });
+  assert.equal(noGoogle.scripts.length, 0);
+  assert.equal(noGoogle.gtag.length, 0);
+
+  const googleDenied = harness(Tracking, { googleAdsId: aw, googleAdsPurchaseLabel: label });
+  googleDenied.deny.click();
+  await googleDenied.tracker.ready;
+  googleDenied.tracker.track('Purchase', { sessionId: 'cs_g_deny', value: 336, currency: 'SEK' });
+  assert.equal(googleDenied.scripts.length, 0);
+  assert.equal(googleDenied.gtag.length, 0);
+
+  const google = harness(Tracking, { googleAdsId: aw, googleAdsPurchaseLabel: label });
+  assert.equal(google.gtag.length, 0);
+  google.accept.click();
+  await google.tracker.ready;
+  assert.deepEqual(google.scripts, [gtagSrc]);
+  assert.equal(google.fbq.length, 0);
+  const defaults = google.gtag.filter(function (call) { return call[0] === 'consent' && call[1] === 'default'; });
+  const updates = google.gtag.filter(function (call) { return call[0] === 'consent' && call[1] === 'update'; });
+  assert.equal(defaults.length, 1);
+  assert.equal(defaults[0][2].ad_storage, 'denied');
+  assert.equal(defaults[0][2].ad_user_data, 'denied');
+  assert.equal(defaults[0][2].ad_personalization, 'denied');
+  assert.equal(defaults[0][2].analytics_storage, 'denied');
+  assert.equal(updates[0][2].ad_storage, 'granted');
+  assert.equal(updates[0][2].ad_user_data, 'granted');
+  assert.equal(updates[0][2].ad_personalization, 'granted');
+  assert.equal(updates[0][2].analytics_storage, 'granted');
+  assert.equal(google.gtag.some(function (call) { return call[0] === 'config' && call[1] === aw; }), true);
+  google.tracker.track('Purchase', { sessionId: 'cs_g_once', value: 336, currency: 'SEK' });
+  google.tracker.track('Purchase', { sessionId: 'cs_g_once', value: 336, currency: 'SEK' });
+  const conversions = google.gtag.filter(function (call) { return call[0] === 'event' && call[1] === 'conversion'; });
+  assert.equal(conversions.length, 1);
+  assert.equal(conversions[0][2].send_to, aw + '/' + label);
+  assert.equal(conversions[0][2].value, 336);
+  assert.equal(conversions[0][2].currency, 'SEK');
+  assert.equal(conversions[0][2].transaction_id, 'cs_g_once');
+
+  const googleAgain = harness(Tracking, { googleAdsId: aw, googleAdsPurchaseLabel: label }, google.mem);
+  await googleAgain.tracker.ready;
+  googleAgain.tracker.track('Purchase', { sessionId: 'cs_g_once', value: 336, currency: 'SEK' });
+  assert.equal(googleAgain.gtag.filter(function (call) { return call[1] === 'conversion'; }).length, 0);
+
+  const noLabel = harness(Tracking, { googleAdsId: aw, googleAdsPurchaseLabel: '' });
+  noLabel.accept.click();
+  await noLabel.tracker.ready;
+  noLabel.tracker.track('Purchase', { sessionId: 'cs_no_label', value: 336, currency: 'SEK' });
+  assert.equal(noLabel.gtag.filter(function (call) { return call[1] === 'conversion'; }).length, 0);
+  assert.equal(noLabel.gtag.some(function (call) { return call[0] === 'config' && call[1] === aw; }), true);
+
+  const paid = await runTack(tackSrc, {
+    search: '?session_id=cs_test_paid',
+    cart: '{}',
+    response: { ok: true, status: 200, body: { ok: true, paid: true, email: 'kund@example.com', amountOre: 33600 } },
+    tracking: true
+  });
+  assert.equal(paid.purchases.length, 1);
+  assert.equal(paid.purchases[0].sessionId, 'cs_test_paid');
+  assert.equal(paid.purchases[0].value, 336);
+  assert.equal(paid.purchases[0].currency, 'SEK');
+  const pending = await runTack(tackSrc, {
+    search: '?session_id=cs_test_pending',
+    cart: '{}',
+    response: { ok: true, status: 200, body: { ok: true, paid: false, amountOre: 33600 } },
+    tracking: true
+  });
+  assert.equal(pending.purchases.length, 0);
+});
+
+function harness(Tracking, config, storage) {
+  const scripts = [];
+  const fbq = [];
+  const gtag = [];
+  const mem = {};
+  if (storage) Object.keys(storage).forEach(function (key) { mem[key] = storage[key]; });
+  const banner = { hidden: true };
+  const accept = { click: function () { this._fn(); }, addEventListener: function (type, fn) { this._fn = fn; } };
+  const deny = { click: function () { this._fn(); }, addEventListener: function (type, fn) { this._fn = fn; } };
+  const tracker = Tracking.install({
+    storage: {
+      get: function (key) { return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null; },
+      set: function (key, value) { mem[key] = String(value); }
+    },
+    loadConfig: function () { return Promise.resolve(config); },
+    loadScript: function (src) { scripts.push(src); },
+    fbq: function () { fbq.push(Array.prototype.slice.call(arguments)); },
+    gtag: function () { gtag.push(Array.prototype.slice.call(arguments)); },
+    now: function () { return new Date('2026-12-11T11:00:00Z'); },
+    banner: banner,
+    accept: accept,
+    deny: deny
+  });
+  return { tracker: tracker, scripts: scripts, fbq: fbq, gtag: gtag, mem: mem, banner: banner, accept: accept, deny: deny };
+}
+
 async function runTack(source, opts) {
   const box = { textContent: 'Om betalningen gick igenom sågar vi bokstäverna och skickar dem. Du får en bekräftelse från Stripe.' };
   const count = { textContent: '3' };
+  const purchases = [];
   let stored = opts.cart;
   let removed = false;
   let fetched = false;
@@ -1286,7 +1485,13 @@ async function runTack(source, opts) {
       }
     },
     Shop: Shop,
-    console: console
+    console: console,
+    Number: Number,
+    ShopTracking: opts.tracking ? {
+      track: function (event, params) {
+        if (event === 'Purchase') purchases.push(params);
+      }
+    } : undefined
   };
   sandbox.window = sandbox;
   vm.runInNewContext(source, sandbox, { filename: 'tack.js' });
@@ -1297,7 +1502,8 @@ async function runTack(source, opts) {
     fetched: fetched,
     url: url,
     count: count.textContent,
-    text: box.textContent
+    text: box.textContent,
+    purchases: purchases
   };
 }
 
