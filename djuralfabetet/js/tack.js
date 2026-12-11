@@ -17,6 +17,17 @@
       box.textContent = 'Betalningen är registrerad'
         + (data.email ? ' för ' + data.email : '')
         + (data.amountOre != null ? '. Summa ' + window.Shop.formatKr(data.amountOre) + '.' : '.');
+      if (data.amountOre != null) {
+        try {
+          if (window.ShopTracking && typeof window.ShopTracking.track === 'function') {
+            window.ShopTracking.track('Purchase', {
+              sessionId: id,
+              value: Number(data.amountOre) / 100,
+              currency: 'SEK'
+            });
+          }
+        } catch (err) { /* the receipt still shows if tracking fails */ }
+      }
     } else {
       box.textContent = 'Vi väntar på att betalningen ska bli klar. Du får en bekräftelse från Stripe.';
     }

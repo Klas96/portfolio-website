@@ -1,5 +1,5 @@
 {
-  "_readme": "Enda stället för den publika domänen, priser och frakt. publicDomain är djuralfabet.klasholmgren.se tills djuralfabetet.se svarar. Inte djuralfabet.se och inte djuralfabet.es. När shipping.estimates är true är fraktpriserna uppskattningar.",
+  "_readme": "Enda stället för den publika domänen, priser och frakt. publicDomain är djuralfabet.klasholmgren.se tills djuralfabetet.se svarar. Inte djuralfabet.se och inte djuralfabet.es. När shipping.estimates är true är fraktpriserna uppskattningar. metaPixelId, googleAdsId (AW- och siffror) och googleAdsPurchaseLabel lämnas tomma tills id:n finns. Tomt värde laddar ingen pixel.",
   "publicDomain": "djuralfabet.klasholmgren.se",
   "currency": "sek",
   "letterPriceOre": 8900,
@@ -9,6 +9,9 @@
   "fullSetPriceOre": 189500,
   "fullSetLabel": "Hela djuralfabetet",
   "contactEmail": "hej@djuralfabetet.se",
+  "metaPixelId": "",
+  "googleAdsId": "",
+  "googleAdsPurchaseLabel": "",
   "shipping": {
     "estimates": true,
     "note": "Fraktpriserna är uppskattningar och kan ändras.",

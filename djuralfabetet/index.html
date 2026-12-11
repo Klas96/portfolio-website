@@ -78,7 +78,7 @@
   <meta name="theme-color" content="#f3ecdf">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/shop.css?v=20261208a">
+  <link rel="stylesheet" href="/css/shop.css?v=20261211a">
 </head>
 <body class="shop">
   <a class="skip" href="#innehall">Hoppa till innehållet</a>
@@ -214,6 +214,13 @@
       <p class="status" id="kassa-status" role="status"></p>
     </div>
   </div>
+  <div class="cookie-banner" id="cookie-banner" role="dialog" aria-labelledby="cookie-banner-title" hidden>
+    <p id="cookie-banner-title">Vi mäter besök och köp med Meta Pixel och Google Ads. Annonser kan använda det. Det laddas bara om du trycker Godkänn. <a href="/integritetspolicy.html">Integritetspolicy</a></p>
+    <div class="cookie-banner-actions">
+      <button class="btn" id="cookie-accept" type="button">Godkänn</button>
+      <button class="btn secondary" id="cookie-deny" type="button">Neka</button>
+    </div>
+  </div>
   <link rel="preload" href="/letters.json?v=20261208b" as="fetch">
   <script>
     (function () {
@@ -245,8 +252,9 @@
       watcher.observe(film);
     })();
   </script>
+  <script src="/js/tracking.js?v=20261211a"></script>
   <script src="/js/shop-logic.js?v=20261208b"></script>
   <script src="/js/site.js?v=20261208b"></script>
-  <script src="/js/shop.js?v=20261208b"></script>
+  <script src="/js/shop.js?v=20261211a"></script>
 </body>
 </html>
