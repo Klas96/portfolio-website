@@ -1275,10 +1275,10 @@ test('consent gates Meta Pixel and the Google Ads purchase conversion', async fu
   const lager = fs.readFileSync(path.join(root, 'lager.html'), 'utf8');
   assert.equal(lager.includes('tracking.js'), false);
   assert.equal(lager.includes('cookie-banner'), false);
-  assert.equal(config.metaPixelId, '');
+  assert.equal(config.metaPixelId, '1094266120331054');
   assert.equal(config.googleAdsId, 'AW-18629067405');
   assert.equal(config.googleAdsPurchaseLabel, 'jul-CO_hj8odEI2FhLNF');
-  assert.deepEqual(Tracking.readIds(config), { meta: '', google: 'AW-18629067405', label: 'jul-CO_hj8odEI2FhLNF' });
+  assert.deepEqual(Tracking.readIds(config), { meta: '1094266120331054', google: 'AW-18629067405', label: 'jul-CO_hj8odEI2FhLNF' });
   assert.deepEqual(Tracking.readIds({ metaPixelId: '   ', googleAdsId: 'AW-XXXXXXXXX', googleAdsPurchaseLabel: '' }), { meta: '', google: '', label: '' });
   const shopSrc = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
   const tackSrc = fs.readFileSync(path.join(root, 'js', 'tack.js'), 'utf8');
