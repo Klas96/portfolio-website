@@ -78,7 +78,7 @@
   <meta name="theme-color" content="#f3ecdf">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/shop.css?v=20261211a">
+  <link rel="stylesheet" href="/css/shop.css?v=20261213a">
 </head>
 <body class="shop">
   <a class="skip" href="#innehall">Hoppa till innehållet</a>
@@ -197,12 +197,22 @@
       <p><a href="/kopvillkor.html">Köpvillkor</a> · <a href="/integritetspolicy.html">Integritetspolicy</a></p>
     </div>
   </footer>
-  <div class="dock">
-    <div>
-      <strong id="dock-count">0 bokstäver</strong>
-      <span id="dock-total"></span>
+  <div class="dock" id="kassa-bar" hidden role="region" aria-label="Kassan">
+    <div class="kassa-copy">
+      <p class="kassa-count"><strong id="dock-count">0 bokstäver</strong></p>
+      <dl class="kassa-figures">
+        <div><dt>Delsumma</dt><dd id="kassa-subtotal">0 kr</dd></div>
+        <div><dt>Frakt</dt><dd id="kassa-shipping">0 kr</dd></div>
+        <div class="kassa-grand"><dt>Totalt</dt><dd id="dock-total">0 kr</dd></div>
+      </dl>
+      <p class="kassa-ship-note" id="kassa-ship-note" hidden></p>
     </div>
-    <button class="btn" id="open-cart" type="button">Visa korg</button>
+    <div class="kassa-actions">
+      <p class="kassa-deadline">Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)</p>
+      <button class="btn kassa-go" id="kassa-go" type="button">Till kassan</button>
+      <p class="kassa-status" id="kassa-bar-status" role="status"></p>
+      <button class="kassa-open" id="open-cart" type="button">Visa korg</button>
+    </div>
   </div>
   <div class="drawer" id="korgen" hidden>
     <div class="panel" role="dialog" aria-modal="true" aria-labelledby="korg-rubrik">
@@ -255,6 +265,6 @@
   <script src="/js/tracking.js?v=20261211a"></script>
   <script src="/js/shop-logic.js?v=20261208b"></script>
   <script src="/js/site.js?v=20261208b"></script>
-  <script src="/js/shop.js?v=20261211a"></script>
+  <script src="/js/shop.js?v=20261213a"></script>
 </body>
 </html>

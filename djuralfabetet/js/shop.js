@@ -20,6 +20,7 @@
   let catalog = [];
   let byLetter = {};
   let checkout = { open: false, message: 'Kassan öppnar snart' };
+  let paying = false;
   let stockCounts = null;
   let lettersReady = false;
   const MOUNT_LINE = 'Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.';
@@ -138,6 +139,8 @@
     openCart();
   });
   openBtn.addEventListener('click', openCart);
+  const goBtn = document.querySelector('#kassa-go');
+  if (goBtn) goBtn.addEventListener('click', payNow);
   closeBtn.addEventListener('click', closeCart);
   drawer.addEventListener('click', function (event) {
     if (event.target === drawer) closeCart();
@@ -146,6 +149,10 @@
     if (event.key === 'Escape' && !drawer.hidden) closeCart();
   });
   if (location.hash === '#korgen') openCart();
+  const barEl = document.querySelector('#kassa-bar');
+  if (barEl && typeof ResizeObserver === 'function') {
+    new ResizeObserver(function () { measureBar(); }).observe(barEl);
+  }
 
   function onNameEdit() {
     rememberName(input.value);
@@ -178,7 +185,10 @@
       checkout = data;
       const banner = document.querySelector('#testlage');
       if (banner && checkout.mode === 'test') banner.hidden = false;
-      if (config && lettersReady) renderCart();
+      if (config && lettersReady) {
+        renderCart();
+        paintBar(currentOrder());
+      }
     }).catch(function () {});
   }
 
@@ -195,14 +205,16 @@
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem('djuralfabetet.cart.v1') || '');
+      const region = saved.region === 'europe' ? 'europe' : 'sweden';
       return {
         letters: saved.letters || {},
         names: Array.isArray(saved.names) ? saved.names : [],
         fullSet: saved.fullSet === true,
-        region: saved.region === 'europe' ? 'europe' : 'sweden'
+        region: region,
+        regionKnown: saved.regionKnown === true || region === 'europe'
       };
     } catch (err) {
-      return { letters: {}, names: [], fullSet: false, region: 'sweden' };
+      return { letters: {}, names: [], fullSet: false, region: 'sweden', regionKnown: false };
     }
   }
 
@@ -234,6 +246,7 @@
       state.names = snap.names;
       state.fullSet = snap.fullSet;
       state.region = snap.region;
+      state.regionKnown = snap.regionKnown;
       say(order.message);
       return false;
     }
@@ -276,10 +289,8 @@
     renderCart();
     paintDelivery();
     const order = currentOrder();
+    paintBar(order);
     const physical = order.ok ? order.physical : 0;
-    const total = order.ok ? window.Shop.formatKr(order.totalOre) : '';
-    dockCount.textContent = physical + (physical === 1 ? ' bokstav' : ' bokstäver');
-    dockTotal.textContent = order.ok && !order.empty ? total : window.Shop.formatKr(0);
     if (cartCount) cartCount.textContent = String(physical);
     fullSetBtn.textContent = state.fullSet
       ? 'Hela setet ligger i korgen'
@@ -616,7 +627,10 @@
     radio.value = value;
     radio.checked = state.region === value;
     radio.addEventListener('change', function () {
-      change(function () { state.region = value; });
+      change(function () {
+        state.region = value;
+        state.regionKnown = true;
+      });
     });
     const text = document.createElement('span');
     text.textContent = label + ' · ' + window.Shop.formatKr(ore);
@@ -648,8 +662,89 @@
     return document.createTextNode(value);
   }
 
+  function countryKnown() {
+    return state.regionKnown === true;
+  }
+
+  function paintBar(order) {
+    const bar = document.querySelector('#kassa-bar');
+    const show = Boolean(order && order.ok && !order.empty);
+    if (!show) {
+      if (bar) {
+        bar.hidden = true;
+        bar.classList.remove('is-in');
+      }
+      document.body.classList.remove('has-cart');
+      if (dockCount) dockCount.textContent = '0 bokstäver';
+      if (dockTotal) dockTotal.textContent = window.Shop.formatKr(0);
+      measureBar();
+      return;
+    }
+    const wasHidden = !bar || bar.hidden;
+    if (bar) bar.hidden = false;
+    const count = order.physical;
+    if (dockCount) dockCount.textContent = count + (count === 1 ? ' bokstav' : ' bokstäver');
+    let shippingOre = order.shippingOre;
+    let totalOre = order.totalOre;
+    if (!countryKnown()) {
+      shippingOre = order.fullSet ? config.shipping.swedenFullSetOre : config.shipping.swedenLettersOre;
+      totalOre = order.goodsOre + shippingOre;
+    }
+    const subEl = document.querySelector('#kassa-subtotal');
+    const shipEl = document.querySelector('#kassa-shipping');
+    if (subEl) subEl.textContent = window.Shop.formatKr(order.goodsOre);
+    if (shipEl) shipEl.textContent = window.Shop.formatKr(shippingOre);
+    if (dockTotal) dockTotal.textContent = window.Shop.formatKr(totalOre);
+    const noteEl = document.querySelector('#kassa-ship-note');
+    if (noteEl) {
+      noteEl.textContent = 'Frakt inom Sverige, övriga Europa ' + window.Shop.formatKr(config.shipping.europeOre);
+      noteEl.hidden = countryKnown();
+    }
+    const go = document.querySelector('#kassa-go');
+    if (go) {
+      if (!order.meetsMin) {
+        const left = config.minLettersPerOrder - count;
+        go.disabled = true;
+        go.classList.add('is-quiet');
+        go.textContent = 'Minst ' + config.minLettersPerOrder + ' bokstäver, lägg till ' + left + ' till';
+      } else if (!checkout.open) {
+        go.disabled = true;
+        go.classList.add('is-quiet');
+        go.textContent = 'Kassan öppnar snart';
+      } else {
+        go.disabled = false;
+        go.classList.remove('is-quiet');
+        go.textContent = 'Till kassan';
+      }
+    }
+    document.body.classList.add('has-cart');
+    if (bar && wasHidden) slideIn(bar);
+    measureBar();
+  }
+
+  function slideIn(bar) {
+    bar.classList.remove('is-in');
+    const arm = function () { bar.classList.add('is-in'); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(arm);
+    else arm();
+  }
+
+  function measureBar() {
+    const root = document.documentElement;
+    const bar = document.querySelector('#kassa-bar');
+    if (!root || !root.style || typeof root.style.setProperty !== 'function') return;
+    const apply = function () {
+      const height = bar && !bar.hidden ? (bar.offsetHeight || 0) : 0;
+      root.style.setProperty('--kassa-bar-height', height + 'px');
+    };
+    apply();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+  }
+
   async function payNow() {
     const live = document.querySelector('#kassa-status');
+    const go = document.querySelector('#kassa-go');
+    if (paying) return;
     if (!checkout.open) {
       if (live) live.textContent = 'Kassan öppnar snart';
       return;
@@ -659,7 +754,10 @@
       if (live) live.textContent = order.message || 'Minst ' + config.minLettersPerOrder + ' bokstäver per beställning.';
       return;
     }
+    paying = true;
     if (live) live.textContent = 'Öppnar kassan…';
+    if (go) go.textContent = 'Öppnar kassan…';
+    barStatus('Öppnar kassan…');
     trackShop('InitiateCheckout', {
       value: order.totalOre / 100,
       currency: 'SEK',
@@ -673,15 +771,27 @@
       });
       const data = await response.json();
       if (!response.ok || !data.ok || !data.url) {
-        if (live) live.textContent = data.message || 'Kassan öppnar snart';
+        paying = false;
+        const message = data.message || 'Kassan öppnar snart';
+        if (live) live.textContent = message;
+        barStatus(message);
         if (data.code === 'checkout_closed') checkout = { open: false, message: 'Kassan öppnar snart' };
         render();
         return;
       }
       location.href = data.url;
     } catch (err) {
-      if (live) live.textContent = 'Kassan svarade inte. Försök igen om en stund.';
+      paying = false;
+      const message = 'Kassan svarade inte. Försök igen om en stund.';
+      if (live) live.textContent = message;
+      barStatus(message);
+      paintBar(currentOrder());
     }
+  }
+
+  function barStatus(message) {
+    const el = document.querySelector('#kassa-bar-status');
+    if (el) el.textContent = message || '';
   }
 
   function say(message) {

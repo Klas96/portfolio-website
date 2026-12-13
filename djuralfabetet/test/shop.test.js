@@ -985,7 +985,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261211a');
+  assert.equal(version, '20261213a');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=20261208b'), true);
@@ -1162,6 +1162,198 @@ test('name preview does not wait for checkout or stock', async function () {
     }).then(function () {
       return new Promise(function (resolve) { setImmediate(resolve); });
     });
+  }
+});
+
+test('checkout bar is hidden when empty, blocks under three letters, and starts checkout', async function () {
+  const vm = require('vm');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const shopSrc = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const deadline = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
+  const barAt = index.indexOf('id="kassa-bar"');
+  const goAt = index.indexOf('id="kassa-go"');
+  assert.equal(barAt > 0, true);
+  assert.equal(index.slice(barAt, barAt + 40).includes('hidden'), true);
+  assert.equal(goAt > barAt, true);
+  assert.equal(index.indexOf(deadline, barAt) > barAt, true);
+  assert.equal(index.indexOf(deadline, barAt) < goAt, true);
+  assert.equal(index.slice(barAt, goAt).includes('Delsumma'), true);
+  assert.equal(index.slice(barAt, goAt).includes('Frakt'), true);
+  assert.equal(index.slice(barAt, goAt).includes('Totalt'), true);
+  assert.equal(shopSrc.includes('config.shipping.europeOre'), true);
+  assert.equal(shopSrc.includes('config.shipping.swedenLettersOre'), true);
+  assert.equal(shopSrc.includes('config.minLettersPerOrder'), true);
+  assert.equal(shopSrc.includes('350 kr'), false);
+  assert.equal(shopSrc.includes('69 kr'), false);
+  assert.equal(/handgjord/i.test(index.slice(barAt, index.indexOf('id="korgen"'))), false);
+
+  function node() {
+    const el = {
+      children: [],
+      childElementCount: 0,
+      hidden: false,
+      value: '',
+      textContent: '',
+      className: '',
+      disabled: false,
+      style: {},
+      _classes: {},
+      _listeners: {},
+      classList: {
+        add(name) { el._classes[name] = true; },
+        remove(name) { delete el._classes[name]; },
+        contains(name) { return Boolean(el._classes[name]); }
+      },
+      addEventListener(type, fn) {
+        (el._listeners[type] = el._listeners[type] || []).push(fn);
+      },
+      replaceChildren() {
+        el.children.length = 0;
+        el.childElementCount = 0;
+      },
+      appendChild(child) {
+        el.children.push(child);
+        el.childElementCount = el.children.length;
+        return child;
+      },
+      append() {
+        for (let i = 0; i < arguments.length; i++) el.appendChild(arguments[i]);
+      },
+      setAttribute() {},
+      getAttribute() { return null; },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      focus() {}
+    };
+    return el;
+  }
+
+  const known = {};
+  ['#namn', '#preview', '#skipped', '#add-name', '#grid', '#korgen', '#cart-body', '#dock-count', '#dock-total', '#kassa-subtotal', '#kassa-shipping', '#kassa-ship-note', '#kassa-go', '#kassa-bar', '#open-cart', '#close-cart', '#kassa-status', '#kassa-bar-status', '#add-set', '#avbruten', '#testlage', '[data-cart-count]'].forEach(function (sel) {
+    known[sel] = node();
+  });
+  known['#kassa-bar'].hidden = true;
+  known['#kassa-ship-note'].hidden = true;
+  const posts = [];
+  const tracks = [];
+  const document = {
+    body: node(),
+    documentElement: { style: { setProperty() {} } },
+    currentScript: { src: 'https://djuralfabetet.se/js/shop.js?v=20261213a' },
+    querySelector(sel) { return known[sel] || null; },
+    querySelectorAll() { return []; },
+    createElement() { return node(); },
+    createTextNode(value) {
+      const el = node();
+      el.textContent = String(value);
+      return el;
+    },
+    addEventListener() {}
+  };
+  const loc = { href: 'https://djuralfabetet.se/', search: '', pathname: '/', hash: '' };
+  function fetch(url, opts) {
+    const target = String(url);
+    const method = opts && opts.method ? opts.method : 'GET';
+    if (method === 'POST') {
+      posts.push({ url: target, body: JSON.parse(opts.body) });
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json() { return Promise.resolve({ ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test_bar' }); }
+      });
+    }
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json() {
+        if (target.indexOf('letters.json') !== -1) return Promise.resolve({ letters: catalog });
+        if (target.indexOf('shop.config.json') !== -1) return Promise.resolve(config);
+        if (target.indexOf('/api/checkout') !== -1) return Promise.resolve({ ok: true, open: true, mode: 'test' });
+        return Promise.resolve({ ok: false });
+      }
+    });
+  }
+  const sandbox = {
+    document: document,
+    fetch: fetch,
+    AbortController: AbortController,
+    setTimeout: setTimeout,
+    clearTimeout: clearTimeout,
+    URL: URL,
+    URLSearchParams: URLSearchParams,
+    console: console,
+    localStorage: { getItem() { return null; }, setItem() {} },
+    location: loc,
+    history: { replaceState() {} },
+    Shop: Shop,
+    ShopTracking: {
+      track(event, params) { tracks.push({ event: event, params: params }); }
+    }
+  };
+  sandbox.window = sandbox;
+  sandbox.JSON = JSON;
+  sandbox.Object = Object;
+  sandbox.Array = Array;
+  sandbox.Error = Error;
+  sandbox.Promise = Promise;
+  sandbox.encodeURIComponent = encodeURIComponent;
+  sandbox.Number = Number;
+  sandbox.String = String;
+  vm.runInNewContext(shopSrc, sandbox, { filename: 'shop.js' });
+  await flush();
+  await flush();
+
+  const bar = known['#kassa-bar'];
+  const go = known['#kassa-go'];
+  const note = known['#kassa-ship-note'];
+  assert.equal(bar.hidden, true);
+
+  function click(el) {
+    (el._listeners.click || []).forEach(function (fn) {
+      fn({ preventDefault() {}, target: el });
+    });
+  }
+
+  click(known['#grid'].children[0]);
+  assert.equal(bar.hidden, false);
+  assert.equal(go.disabled, true);
+  assert.equal(go.textContent, 'Minst 3 bokstäver, lägg till 2 till');
+  assert.equal(known['#dock-count'].textContent, '1 bokstav');
+  click(go);
+  await flush();
+  assert.equal(posts.length, 0);
+  assert.equal(tracks.some(function (item) { return item.event === 'InitiateCheckout'; }), false);
+
+  click(known['#grid'].children[1]);
+  click(known['#grid'].children[2]);
+  const goods = 3 * config.letterPriceOre;
+  const shipping = config.shipping.swedenLettersOre;
+  assert.equal(go.disabled, false);
+  assert.equal(go.textContent, 'Till kassan');
+  assert.equal(known['#dock-count'].textContent, '3 bokstäver');
+  assert.equal(plain(known['#kassa-subtotal'].textContent), plain(Shop.formatKr(goods)));
+  assert.equal(plain(known['#kassa-shipping'].textContent), plain(Shop.formatKr(shipping)));
+  assert.equal(plain(known['#dock-total'].textContent), plain(Shop.formatKr(goods + shipping)));
+  assert.equal(note.hidden, false);
+  assert.equal(plain(note.textContent), 'Frakt inom Sverige, övriga Europa 350 kr');
+  assert.equal(plain(note.textContent).includes(plain(Shop.formatKr(config.shipping.europeOre))), true);
+
+  click(go);
+  await flush();
+  await flush();
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].url, '/api/checkout');
+  assert.equal(posts[0].body.region, 'sweden');
+  assert.equal(posts[0].body.letters.length, 3);
+  const started = tracks.filter(function (item) { return item.event === 'InitiateCheckout'; });
+  assert.equal(started.length, 1);
+  assert.equal(started[0].params.currency, 'SEK');
+  assert.equal(started[0].params.num_items, 3);
+  assert.equal(started[0].params.value, (goods + shipping) / 100);
+  assert.equal(loc.href, 'https://checkout.stripe.com/c/pay/cs_test_bar');
+
+  function plain(value) {
+    return String(value).replace(/[\u00a0\u202f]/g, ' ');
   }
 });
 
