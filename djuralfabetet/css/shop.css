@@ -26,7 +26,8 @@ body {
   font-size: 1.05rem;
   line-height: 1.5;
 }
-body.shop { padding-bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
+body.shop { padding-bottom: calc(var(--kassa-bar-height, 0px) + env(safe-area-inset-bottom)); }
+body.shop.has-cart { padding-bottom: calc(max(var(--kassa-bar-height, 0px), 16rem) + env(safe-area-inset-bottom)); }
 img { max-width: 100%; height: auto; }
 button, input { font: inherit; color: inherit; }
 a { color: var(--pine); }
@@ -289,6 +290,7 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
 }
 .site-footer p { margin: 0.2rem 0; }
 
+.dock[hidden] { display: none !important; }
 .dock {
   position: fixed;
   left: 0;
@@ -296,16 +298,75 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
   bottom: 0;
   z-index: 30;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  padding: 0.7rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom));
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 72vh;
+  overflow: auto;
+  padding: 0.75rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom));
   background: var(--pine);
   color: #f7f3ea;
+  box-shadow: 0 -12px 32px rgba(28, 18, 10, 0.2);
+  transform: translateY(110%);
 }
-.dock strong { display: block; font-size: 1rem; }
-.dock span { color: rgba(247, 243, 234, 0.8); font-size: 0.9rem; }
-.dock .btn { background: #f7f3ea; color: var(--pine); }
+.dock.is-in { transform: none; }
+.kassa-copy { display: grid; gap: 0.28rem; }
+.kassa-count { margin: 0; font-size: 1.02rem; }
+.kassa-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+}
+.kassa-figures dt {
+  margin: 0;
+  font-size: 0.78rem;
+  color: rgba(247, 243, 234, 0.72);
+}
+.kassa-figures dd { margin: 0; font-size: 1rem; font-weight: 650; }
+.kassa-grand dd { font-size: 1.18rem; }
+.kassa-ship-note,
+.kassa-deadline {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: rgba(247, 243, 234, 0.9);
+}
+.kassa-ship-note[hidden] { display: none !important; }
+.kassa-status { margin: 0; min-height: 0; font-size: 0.85rem; color: #f7f3ea; }
+.kassa-status:empty { display: none; }
+.kassa-actions { display: grid; gap: 0.35rem; }
+.dock .kassa-go {
+  width: 100%;
+  min-height: 3.45rem;
+  padding: 0.8rem 1rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  background: #f7f3ea;
+  color: var(--pine);
+  white-space: normal;
+  line-height: 1.25;
+}
+.dock .kassa-go:hover:not(:disabled) { background: #fff; }
+.dock .kassa-go:disabled,
+.dock .kassa-go.is-quiet {
+  background: transparent;
+  color: #f7f3ea;
+  box-shadow: inset 0 0 0 1.5px rgba(247, 243, 234, 0.55);
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+.kassa-open {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #f7f3ea;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  cursor: pointer;
+  font: inherit;
+  min-height: 2.4rem;
+  padding: 0.15rem;
+}
 
 .drawer[hidden] { display: none !important; }
 .drawer {
@@ -391,6 +452,16 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
 @media (min-width: 980px) {
   .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .panel { left: auto; top: 0; width: min(30rem, 100%); max-height: none; border-radius: 0; }
+  .dock {
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem 1.4rem;
+    padding-left: max(1.25rem, calc((100vw - 1080px) / 2));
+    padding-right: max(1.25rem, calc((100vw - 1080px) / 2));
+  }
+  .kassa-copy { flex: 1; min-width: 0; }
+  .kassa-figures { max-width: 28rem; }
+  .kassa-actions { width: min(20rem, 34vw); }
 }
 
 .cookie-banner {
@@ -413,9 +484,14 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0 0 0.4rem; }
 .cookie-banner p { margin: 0; flex: 1 1 16rem; }
 .cookie-banner-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .cookie-banner .btn { min-height: 2.7rem; padding: 0.55rem 1rem; }
-body.shop .cookie-banner { bottom: calc(5.8rem + env(safe-area-inset-bottom)); }
+body.shop .cookie-banner { bottom: calc(0.75rem + var(--kassa-bar-height, 0px) + env(safe-area-inset-bottom)); }
+body.shop.has-cart .cookie-banner { bottom: calc(0.75rem + max(var(--kassa-bar-height, 0px), 16rem) + env(safe-area-inset-bottom)); }
 
+@media (prefers-reduced-motion: no-preference) {
+  .dock { transition: transform 0.28s ease; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .dock { transform: none; }
   * { transition: none !important; }
 }
