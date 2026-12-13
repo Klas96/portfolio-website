@@ -141,6 +141,22 @@
   openBtn.addEventListener('click', openCart);
   const goBtn = document.querySelector('#kassa-go');
   if (goBtn) goBtn.addEventListener('click', payNow);
+  const toggleBtn = document.querySelector('#kassa-toggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', function () {
+      const more = document.querySelector('#kassa-more');
+      const bar = document.querySelector('#kassa-bar');
+      if (!more) return;
+      const open = more.hidden;
+      more.hidden = !open;
+      toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (bar) {
+        if (open) bar.classList.add('is-open');
+        else bar.classList.remove('is-open');
+      }
+      measureBar();
+    });
+  }
   closeBtn.addEventListener('click', closeCart);
   drawer.addEventListener('click', function (event) {
     if (event.target === drawer) closeCart();
@@ -670,9 +686,14 @@
     const bar = document.querySelector('#kassa-bar');
     const show = Boolean(order && order.ok && !order.empty);
     if (!show) {
+      const more = document.querySelector('#kassa-more');
+      const toggle = document.querySelector('#kassa-toggle');
+      if (more) more.hidden = true;
+      if (toggle && toggle.setAttribute) toggle.setAttribute('aria-expanded', 'false');
       if (bar) {
         bar.hidden = true;
         bar.classList.remove('is-in');
+        bar.classList.remove('is-open');
       }
       document.body.classList.remove('has-cart');
       if (dockCount) dockCount.textContent = '0 bokstäver';
@@ -706,7 +727,7 @@
         const left = config.minLettersPerOrder - count;
         go.disabled = true;
         go.classList.add('is-quiet');
-        go.textContent = 'Minst ' + config.minLettersPerOrder + ' bokstäver, lägg till ' + left + ' till';
+        go.textContent = 'Lägg till ' + left;
       } else if (!checkout.open) {
         go.disabled = true;
         go.classList.add('is-quiet');
@@ -757,7 +778,6 @@
     paying = true;
     if (live) live.textContent = 'Öppnar kassan…';
     if (go) go.textContent = 'Öppnar kassan…';
-    barStatus('Öppnar kassan…');
     trackShop('InitiateCheckout', {
       value: order.totalOre / 100,
       currency: 'SEK',
@@ -774,7 +794,6 @@
         paying = false;
         const message = data.message || 'Kassan öppnar snart';
         if (live) live.textContent = message;
-        barStatus(message);
         if (data.code === 'checkout_closed') checkout = { open: false, message: 'Kassan öppnar snart' };
         render();
         return;
@@ -784,14 +803,8 @@
       paying = false;
       const message = 'Kassan svarade inte. Försök igen om en stund.';
       if (live) live.textContent = message;
-      barStatus(message);
       paintBar(currentOrder());
     }
-  }
-
-  function barStatus(message) {
-    const el = document.querySelector('#kassa-bar-status');
-    if (el) el.textContent = message || '';
   }
 
   function say(message) {
