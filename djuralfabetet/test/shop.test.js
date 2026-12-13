@@ -985,7 +985,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261213a');
+  assert.equal(version, '20261213b');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=20261208b'), true);
@@ -1172,19 +1172,25 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   const deadline = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
   const barAt = index.indexOf('id="kassa-bar"');
   const goAt = index.indexOf('id="kassa-go"');
+  const moreAt = index.indexOf('id="kassa-more"');
   assert.equal(barAt > 0, true);
   assert.equal(index.slice(barAt, barAt + 40).includes('hidden'), true);
   assert.equal(goAt > barAt, true);
-  assert.equal(index.indexOf(deadline, barAt) > barAt, true);
-  assert.equal(index.indexOf(deadline, barAt) < goAt, true);
-  assert.equal(index.slice(barAt, goAt).includes('Delsumma'), true);
-  assert.equal(index.slice(barAt, goAt).includes('Frakt'), true);
-  assert.equal(index.slice(barAt, goAt).includes('Totalt'), true);
+  assert.equal(moreAt > goAt, true);
+  assert.equal(index.slice(moreAt, moreAt + 28).includes('hidden'), true);
+  assert.equal(index.indexOf(deadline, moreAt) > moreAt, true);
+  assert.equal(index.slice(barAt, goAt).includes('inkl. frakt'), true);
+  assert.equal(index.slice(moreAt).includes('Delsumma'), true);
+  assert.equal(index.slice(moreAt, index.indexOf('id="korgen"')).includes('Frakt'), true);
+  assert.equal(index.includes('id="kassa-bar-status"'), false);
   assert.equal(shopSrc.includes('config.shipping.europeOre'), true);
   assert.equal(shopSrc.includes('config.shipping.swedenLettersOre'), true);
   assert.equal(shopSrc.includes('config.minLettersPerOrder'), true);
   assert.equal(shopSrc.includes('350 kr'), false);
   assert.equal(shopSrc.includes('69 kr'), false);
+  assert.equal(shopSrc.includes('barStatus'), false);
+  assert.equal(shopSrc.includes("go.textContent = 'Öppnar kassan…'"), true);
+  assert.equal(shopSrc.includes('kassa-bar-status'), false);
   assert.equal(/handgjord/i.test(index.slice(barAt, index.indexOf('id="korgen"'))), false);
 
   function node() {
@@ -1229,17 +1235,18 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   }
 
   const known = {};
-  ['#namn', '#preview', '#skipped', '#add-name', '#grid', '#korgen', '#cart-body', '#dock-count', '#dock-total', '#kassa-subtotal', '#kassa-shipping', '#kassa-ship-note', '#kassa-go', '#kassa-bar', '#open-cart', '#close-cart', '#kassa-status', '#kassa-bar-status', '#add-set', '#avbruten', '#testlage', '[data-cart-count]'].forEach(function (sel) {
+  ['#namn', '#preview', '#skipped', '#add-name', '#grid', '#korgen', '#cart-body', '#dock-count', '#dock-total', '#kassa-subtotal', '#kassa-shipping', '#kassa-ship-note', '#kassa-go', '#kassa-bar', '#kassa-more', '#kassa-toggle', '#open-cart', '#close-cart', '#kassa-status', '#add-set', '#avbruten', '#testlage', '[data-cart-count]'].forEach(function (sel) {
     known[sel] = node();
   });
   known['#kassa-bar'].hidden = true;
+  known['#kassa-more'].hidden = true;
   known['#kassa-ship-note'].hidden = true;
   const posts = [];
   const tracks = [];
   const document = {
     body: node(),
     documentElement: { style: { setProperty() {} } },
-    currentScript: { src: 'https://djuralfabetet.se/js/shop.js?v=20261213a' },
+    currentScript: { src: 'https://djuralfabetet.se/js/shop.js?v=20261213b' },
     querySelector(sel) { return known[sel] || null; },
     querySelectorAll() { return []; },
     createElement() { return node(); },
@@ -1317,8 +1324,9 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   click(known['#grid'].children[0]);
   assert.equal(bar.hidden, false);
   assert.equal(go.disabled, true);
-  assert.equal(go.textContent, 'Minst 3 bokstäver, lägg till 2 till');
+  assert.equal(go.textContent, 'Lägg till 2');
   assert.equal(known['#dock-count'].textContent, '1 bokstav');
+  assert.equal(known['#kassa-more'].hidden, true);
   click(go);
   await flush();
   assert.equal(posts.length, 0);
