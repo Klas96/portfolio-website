@@ -24,7 +24,6 @@
   let stockCounts = null;
   let lettersReady = false;
   const MOUNT_LINE = 'Sätts upp på väggen med häftmassa eller dubbelhäftande tejp.';
-  const CHRISTMAS_LINE = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
 
   const assetV = (function () {
     try {
@@ -267,6 +266,7 @@
       return false;
     }
     save();
+    setBarError('');
     render();
     return true;
   }
@@ -621,14 +621,10 @@
     const shipTime = document.createElement('p');
     shipTime.className = 'delivery';
     shipTime.textContent = window.Shop.deliveryText(window.Shop.deliveryKind(cartBackorderFlags()));
-    const christmas = document.createElement('p');
-    christmas.className = 'delivery';
-    christmas.textContent = CHRISTMAS_LINE;
     const mount = document.createElement('p');
     mount.className = 'mount-note';
     mount.textContent = MOUNT_LINE;
     panel.appendChild(shipTime);
-    panel.appendChild(christmas);
     panel.appendChild(mount);
     panel.appendChild(pay);
     const live = document.querySelector('#kassa-status');
@@ -762,17 +758,31 @@
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
   }
 
+  function setBarError(message) {
+    const el = document.querySelector('#kassa-bar-status');
+    if (!el) return;
+    const text = message ? String(message) : '';
+    el.textContent = text;
+    el.hidden = text.length === 0;
+    measureBar();
+  }
+
   async function payNow() {
     const live = document.querySelector('#kassa-status');
     const go = document.querySelector('#kassa-go');
     if (paying) return;
+    setBarError('');
     if (!checkout.open) {
-      if (live) live.textContent = 'Kassan öppnar snart';
+      const message = 'Kassan öppnar snart';
+      if (live) live.textContent = message;
+      setBarError(message);
       return;
     }
     const order = currentOrder();
     if (!order.ok || !order.meetsMin) {
-      if (live) live.textContent = order.message || 'Minst ' + config.minLettersPerOrder + ' bokstäver per beställning.';
+      const message = order.message || 'Minst ' + config.minLettersPerOrder + ' bokstäver per beställning.';
+      if (live) live.textContent = message;
+      setBarError(message);
       return;
     }
     paying = true;
@@ -794,6 +804,7 @@
         paying = false;
         const message = data.message || 'Kassan öppnar snart';
         if (live) live.textContent = message;
+        setBarError(message);
         if (data.code === 'checkout_closed') checkout = { open: false, message: 'Kassan öppnar snart' };
         render();
         return;
@@ -803,6 +814,7 @@
       paying = false;
       const message = 'Kassan svarade inte. Försök igen om en stund.';
       if (live) live.textContent = message;
+      setBarError(message);
       paintBar(currentOrder());
     }
   }

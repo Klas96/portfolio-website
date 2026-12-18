@@ -19,7 +19,8 @@ function order(partial) {
 }
 
 test('public domain and prices live in the config', function () {
-  assert.equal(config.publicDomain, 'djuralfabet.klasholmgren.se');
+  assert.equal(config.publicDomain, 'djuralfabetet.se');
+  assert.equal(Shop.publicOrigin(config), 'https://djuralfabetet.se');
   assert.equal(config.contactEmail, 'hej@djuralfabetet.se');
   assert.equal(config.publicDomain.endsWith('.es'), false);
   assert.equal(config.letterPriceOre, 8900);
@@ -76,12 +77,13 @@ test('four-letter example uses the letter price and Sweden shipping', function (
   const setAt = index.indexOf('id="add-set"');
   const deadline = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
   assert.equal(index.indexOf(both, addAt) > addAt, true);
-  assert.equal(index.indexOf(deadline, addAt) > index.indexOf(both, addAt), true);
-  assert.equal(index.indexOf(mount, addAt) > index.indexOf(deadline, addAt), true);
+  assert.equal(index.indexOf(mount, addAt) > index.indexOf(both, addAt), true);
+  assert.equal(index.indexOf(deadline, addAt), -1);
   assert.equal(index.indexOf(both, setAt) > setAt, true);
-  assert.equal(index.indexOf(deadline, setAt) > index.indexOf(both, setAt), true);
-  assert.equal(index.indexOf(mount, setAt) > index.indexOf(deadline, setAt), true);
-  assert.equal(index.indexOf(deadline) < index.indexOf('id="testlage"'), true);
+  assert.equal(index.indexOf(mount, setAt) > index.indexOf(both, setAt), true);
+  assert.equal(index.indexOf(deadline, setAt), -1);
+  assert.equal(index.includes(deadline), false);
+  assert.equal(index.includes('id="testlage"'), true);
   assert.equal(index.includes('Fraktpriserna är uppskattningar och kan ändras'), false);
   assert.equal(index.includes('data-ship-note'), false);
   assert.equal(shop.includes('config.shipping.note'), false);
@@ -95,20 +97,25 @@ test('four-letter example uses the letter price and Sweden shipping', function (
   assert.equal(om.includes('på väggen'), true);
   assert.equal(om.includes('barnrummet'), true);
   assert.equal(om.includes('inte en leksak'), true);
-  assert.equal(shop.includes(deadline), true);
-  assert.equal(fs.readFileSync(path.join(root, 'frakt.html'), 'utf8').includes(deadline), true);
+  assert.equal(shop.includes(deadline), false);
+  assert.equal(shop.includes('CHRISTMAS_LINE'), false);
+  assert.equal(fs.readFileSync(path.join(root, 'frakt.html'), 'utf8').includes(deadline), false);
 });
 
-test('christmas order deadline is 16/12 and only for letters in stock', function () {
+test('christmas order deadline is gone and ordinary delivery times stay', function () {
   const sentence = 'Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)';
   const stock = 'Leveranstid: 1–2 veckor';
   const made = 'Leveranstid: 2–3 veckor';
   const both = 'Leveranstid: 1–2 veckor för varor i lager, 2–3 veckor för beställningsvaror';
   const logic = fs.readFileSync(path.join(root, 'js', 'shop-logic.js'), 'utf8');
   const terms = fs.readFileSync(path.join(root, 'kopvillkor.html'), 'utf8');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.equal(logic.includes(stock), true);
   assert.equal(logic.includes(made), true);
   assert.equal(logic.includes(both), true);
+  assert.equal(index.includes(both), true);
+  assert.equal(index.includes('id="leveranstid"'), true);
+  assert.equal(index.includes('id="set-leveranstid"'), true);
   assert.equal(terms.includes('Varor som finns i lager skickar vi inom 1–2 veckor. Beställningsvaror tillverkas när du har beställt och skickas inom 2–3 veckor.'), true);
   assert.equal(terms.includes('före jul'), false);
   function walk(dir) {
@@ -121,6 +128,10 @@ test('christmas order deadline is 16/12 and only for letters in stock', function
       }
       if (!/\.(html|js|json|css|txt|xml|md)$/.test(entry.name)) return;
       const text = fs.readFileSync(full, 'utf8');
+      assert.equal(text.includes(sentence), false, full);
+      assert.equal(text.includes('16/12'), false, full);
+      assert.equal(/16 december/i.test(text), false, full);
+      assert.equal(/leverans före jul/i.test(text), false, full);
       assert.equal(text.includes('10/12'), false, full);
       assert.equal(/10 december/i.test(text), false, full);
       assert.equal(text.includes('sista beställningsdag'), false, full);
@@ -132,7 +143,6 @@ test('christmas order deadline is 16/12 and only for letters in stock', function
     });
   }
   walk(root);
-  assert.equal(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes(sentence), true);
 });
 
 test('MAJA is four letters and two A', function () {
@@ -152,7 +162,7 @@ test('Å Ä Ö stay themselves in names and URLs', function () {
   assert.equal(Shop.parseName('Å').letters.includes('A'), false);
   assert.equal(Shop.parseName('Ä').letters.includes('A'), false);
   assert.equal(Shop.parseName('Ö').letters.includes('O'), false);
-  const fromUrl = new URL('https://djuralfabet.klasholmgren.se/?namn=' + encodeURIComponent('MÅJA')).searchParams.get('namn');
+  const fromUrl = new URL('https://djuralfabetet.se/?namn=' + encodeURIComponent('MÅJA')).searchParams.get('namn');
   assert.deepEqual(Shop.parseName(fromUrl).letters, ['M', 'Å', 'J', 'A']);
   const pathName = decodeURIComponent('/namn/' + encodeURIComponent('ÅÄÖ'));
   assert.equal(pathName, '/namn/ÅÄÖ');
@@ -985,7 +995,7 @@ test('name preview does not wait for checkout or stock', async function () {
   const vm = require('vm');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const version = (index.match(/\/js\/shop\.js\?v=([^"]+)/) || [])[1];
-  assert.equal(version, '20261213b');
+  assert.equal(version, '20261218a');
   assert.equal(index.includes('src="/js/shop.js"'), false);
   assert.equal(index.includes('src="/js/shop-logic.js"'), false);
   assert.equal(index.includes('/js/shop-logic.js?v=20261208b'), true);
@@ -1173,16 +1183,21 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   const barAt = index.indexOf('id="kassa-bar"');
   const goAt = index.indexOf('id="kassa-go"');
   const moreAt = index.indexOf('id="kassa-more"');
+  const errAt = index.indexOf('id="kassa-bar-status"');
+  const drawerAt = index.indexOf('id="korgen"');
   assert.equal(barAt > 0, true);
   assert.equal(index.slice(barAt, barAt + 40).includes('hidden'), true);
   assert.equal(goAt > barAt, true);
-  assert.equal(moreAt > goAt, true);
+  assert.equal(errAt > goAt && errAt < moreAt, true);
+  assert.equal(index.slice(errAt, errAt + 80).includes('hidden'), true);
+  assert.equal(moreAt > errAt, true);
+  assert.equal(drawerAt > moreAt, true);
   assert.equal(index.slice(moreAt, moreAt + 28).includes('hidden'), true);
-  assert.equal(index.indexOf(deadline, moreAt) > moreAt, true);
+  assert.equal(index.includes(deadline), false);
   assert.equal(index.slice(barAt, goAt).includes('inkl. frakt'), true);
   assert.equal(index.slice(moreAt).includes('Delsumma'), true);
-  assert.equal(index.slice(moreAt, index.indexOf('id="korgen"')).includes('Frakt'), true);
-  assert.equal(index.includes('id="kassa-bar-status"'), false);
+  assert.equal(index.slice(moreAt, drawerAt).includes('Frakt'), true);
+  assert.equal(index.includes('id="kassa-bar-status"'), true);
   assert.equal(shopSrc.includes('config.shipping.europeOre'), true);
   assert.equal(shopSrc.includes('config.shipping.swedenLettersOre'), true);
   assert.equal(shopSrc.includes('config.minLettersPerOrder'), true);
@@ -1190,7 +1205,8 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   assert.equal(shopSrc.includes('69 kr'), false);
   assert.equal(shopSrc.includes('barStatus'), false);
   assert.equal(shopSrc.includes("go.textContent = 'Öppnar kassan…'"), true);
-  assert.equal(shopSrc.includes('kassa-bar-status'), false);
+  assert.equal(shopSrc.includes('kassa-bar-status'), true);
+  assert.equal(shopSrc.includes('function setBarError'), true);
   assert.equal(/handgjord/i.test(index.slice(barAt, index.indexOf('id="korgen"'))), false);
 
   function node() {
@@ -1235,10 +1251,12 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   }
 
   const known = {};
-  ['#namn', '#preview', '#skipped', '#add-name', '#grid', '#korgen', '#cart-body', '#dock-count', '#dock-total', '#kassa-subtotal', '#kassa-shipping', '#kassa-ship-note', '#kassa-go', '#kassa-bar', '#kassa-more', '#kassa-toggle', '#open-cart', '#close-cart', '#kassa-status', '#add-set', '#avbruten', '#testlage', '[data-cart-count]'].forEach(function (sel) {
+  ['#namn', '#preview', '#skipped', '#add-name', '#grid', '#korgen', '#cart-body', '#dock-count', '#dock-total', '#kassa-subtotal', '#kassa-shipping', '#kassa-ship-note', '#kassa-go', '#kassa-bar', '#kassa-bar-status', '#kassa-more', '#kassa-toggle', '#open-cart', '#close-cart', '#kassa-status', '#add-set', '#avbruten', '#testlage', '[data-cart-count]'].forEach(function (sel) {
     known[sel] = node();
   });
   known['#kassa-bar'].hidden = true;
+  known['#kassa-bar-status'].hidden = true;
+  known['#korgen'].hidden = true;
   known['#kassa-more'].hidden = true;
   known['#kassa-ship-note'].hidden = true;
   const posts = [];
@@ -1246,7 +1264,7 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   const document = {
     body: node(),
     documentElement: { style: { setProperty() {} } },
-    currentScript: { src: 'https://djuralfabetet.se/js/shop.js?v=20261213b' },
+    currentScript: { src: 'https://djuralfabetet.se/js/shop.js?v=20261218a' },
     querySelector(sel) { return known[sel] || null; },
     querySelectorAll() { return []; },
     createElement() { return node(); },
@@ -1359,10 +1377,301 @@ test('checkout bar is hidden when empty, blocks under three letters, and starts 
   assert.equal(started[0].params.num_items, 3);
   assert.equal(started[0].params.value, (goods + shipping) / 100);
   assert.equal(loc.href, 'https://checkout.stripe.com/c/pay/cs_test_bar');
+  assert.equal(known['#kassa-bar-status'].hidden, true);
+  assert.equal(known['#kassa-bar-status'].textContent, '');
+  assert.equal(known['#korgen'].hidden, true);
 
   function plain(value) {
     return String(value).replace(/[\u00a0\u202f]/g, ' ');
   }
+});
+
+test('checkout return urls stay on djuralfabetet.se', async function () {
+  assert.equal(Shop.publicOrigin(config), 'https://djuralfabetet.se');
+  const Module = require('module');
+  const originalRequire = Module.prototype.require;
+  const created = [];
+  Module.prototype.require = function (id) {
+    if (id === 'stripe') {
+      return function Stripe() {
+        return {
+          checkout: {
+            sessions: {
+              create: async function (params) {
+                created.push(params);
+                return { url: 'https://checkout.stripe.com/c/pay/cs_test_origin' };
+              }
+            }
+          }
+        };
+      };
+    }
+    return originalRequire.apply(this, arguments);
+  };
+  const saved = {
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_SECRET_KEY_TEST: process.env.STRIPE_SECRET_KEY_TEST,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    VERCEL_ENV: process.env.VERCEL_ENV
+  };
+  const success = 'https://djuralfabetet.se/tack.html?session_id={CHECKOUT_SESSION_ID}';
+  const cancel = 'https://djuralfabetet.se/?avbruten=1';
+  try {
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    process.env.VERCEL_ENV = 'preview';
+    process.env.STRIPE_SECRET_KEY_TEST = 'sk_test_not_a_real_key';
+    const checkout = require('../api/checkout');
+    const body = {
+      letters: [
+        { letter: 'A', qty: 1 },
+        { letter: 'B', qty: 1 },
+        { letter: 'C', qty: 1 }
+      ],
+      names: ['ABC'],
+      fullSet: false,
+      region: 'sweden'
+    };
+    async function post(headers) {
+      const res = mock();
+      await checkout({ method: 'POST', headers: headers, body: body }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.ok, true);
+      assert.equal(res.body.url, 'https://checkout.stripe.com/c/pay/cs_test_origin');
+      return created[created.length - 1];
+    }
+    const canonical = await post({ host: 'djuralfabetet.se' });
+    assert.equal(canonical.success_url, success);
+    assert.equal(canonical.cancel_url, cancel);
+    const forwarded = await post({ 'x-forwarded-host': 'djuralfabetet.se, shop.example', host: 'internal' });
+    assert.equal(forwarded.success_url, success);
+    assert.equal(forwarded.cancel_url, cancel);
+    const www = await post({ 'x-forwarded-host': 'www.djuralfabetet.se', host: 'djuralfabetet.se' });
+    assert.equal(www.success_url, 'https://www.djuralfabetet.se/tack.html?session_id={CHECKOUT_SESSION_ID}');
+    assert.equal(www.cancel_url, 'https://www.djuralfabetet.se/?avbruten=1');
+    const oldHost = await post({ host: 'djuralfabet.klasholmgren.se' });
+    assert.equal(oldHost.success_url, success);
+    assert.equal(oldHost.cancel_url, cancel);
+    assert.equal(JSON.stringify(oldHost).includes('djuralfabet.klasholmgren.se'), false);
+    const preview = await post({ host: 'djuralfabetet-git-preview.vercel.app' });
+    assert.equal(preview.success_url, 'https://djuralfabetet-git-preview.vercel.app/tack.html?session_id={CHECKOUT_SESSION_ID}');
+    assert.equal(preview.cancel_url, 'https://djuralfabetet-git-preview.vercel.app/?avbruten=1');
+  } finally {
+    Module.prototype.require = originalRequire;
+    Object.keys(saved).forEach(function (name) {
+      if (saved[name]) process.env[name] = saved[name];
+      else delete process.env[name];
+    });
+  }
+});
+
+test('checkout errors from the bottom bar stay visible when the drawer is closed', async function () {
+  const vm = require('vm');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'css', 'shop.css'), 'utf8');
+  const shopSrc = fs.readFileSync(path.join(root, 'js', 'shop.js'), 'utf8');
+  const barAt = index.indexOf('id="kassa-bar"');
+  const errAt = index.indexOf('id="kassa-bar-status"');
+  const moreAt = index.indexOf('id="kassa-more"');
+  const drawerAt = index.indexOf('id="korgen"');
+  const drawerStatus = index.indexOf('id="kassa-status"');
+  assert.equal(errAt > barAt && errAt < moreAt, true);
+  assert.equal(drawerStatus > drawerAt, true);
+  assert.equal(index.slice(barAt, moreAt).includes('class="kassa-error"'), true);
+  assert.equal(css.includes('.kassa-error[hidden] { display: none !important; }'), true);
+  assert.equal(shopSrc.includes("setBarError('')"), true);
+
+  function node() {
+    const el = {
+      children: [],
+      childElementCount: 0,
+      hidden: false,
+      value: '',
+      textContent: '',
+      className: '',
+      disabled: false,
+      style: {},
+      _classes: {},
+      _listeners: {},
+      classList: {
+        add(name) { el._classes[name] = true; },
+        remove(name) { delete el._classes[name]; },
+        contains(name) { return Boolean(el._classes[name]); }
+      },
+      addEventListener(type, fn) {
+        (el._listeners[type] = el._listeners[type] || []).push(fn);
+      },
+      replaceChildren() {
+        el.children.length = 0;
+        el.childElementCount = 0;
+      },
+      appendChild(child) {
+        el.children.push(child);
+        el.childElementCount = el.children.length;
+        return child;
+      },
+      append() {
+        for (let i = 0; i < arguments.length; i++) el.appendChild(arguments[i]);
+      },
+      setAttribute() {},
+      getAttribute() { return null; },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      focus() {}
+    };
+    return el;
+  }
+
+  const known = {};
+  ['#namn', '#preview', '#skipped', '#add-name', '#grid', '#korgen', '#cart-body', '#dock-count', '#dock-total', '#kassa-subtotal', '#kassa-shipping', '#kassa-ship-note', '#kassa-go', '#kassa-bar', '#kassa-bar-status', '#kassa-more', '#kassa-toggle', '#open-cart', '#close-cart', '#kassa-status', '#add-set', '#avbruten', '#testlage', '[data-cart-count]'].forEach(function (sel) {
+    known[sel] = node();
+  });
+  known['#kassa-bar'].hidden = true;
+  known['#kassa-bar-status'].hidden = true;
+  known['#kassa-more'].hidden = true;
+  known['#korgen'].hidden = true;
+  const posts = [];
+  let nextPost = function () {
+    return Promise.resolve({
+      ok: false,
+      status: 500,
+      json() {
+        return Promise.resolve({
+          ok: false,
+          message: 'Betalningen kunde inte startas. Försök igen om en stund.'
+        });
+      }
+    });
+  };
+  const document = {
+    body: node(),
+    documentElement: { style: { setProperty() {} } },
+    currentScript: { src: 'https://djuralfabetet.se/js/shop.js?v=20261218a' },
+    querySelector(sel) { return known[sel] || null; },
+    querySelectorAll() { return []; },
+    createElement() { return node(); },
+    createTextNode(value) {
+      const el = node();
+      el.textContent = String(value);
+      return el;
+    },
+    addEventListener() {}
+  };
+  const loc = { href: 'https://djuralfabetet.se/', search: '', pathname: '/', hash: '' };
+  function fetch(url, opts) {
+    const target = String(url);
+    const method = opts && opts.method ? opts.method : 'GET';
+    if (method === 'POST') {
+      posts.push(target);
+      return nextPost();
+    }
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json() {
+        if (target.indexOf('letters.json') !== -1) return Promise.resolve({ letters: catalog });
+        if (target.indexOf('shop.config.json') !== -1) return Promise.resolve(config);
+        if (target.indexOf('/api/checkout') !== -1) return Promise.resolve({ ok: true, open: true, mode: 'test' });
+        return Promise.resolve({ ok: false });
+      }
+    });
+  }
+  const sandbox = {
+    document: document,
+    fetch: fetch,
+    AbortController: AbortController,
+    setTimeout: setTimeout,
+    clearTimeout: clearTimeout,
+    URL: URL,
+    URLSearchParams: URLSearchParams,
+    console: console,
+    localStorage: { getItem() { return null; }, setItem() {} },
+    location: loc,
+    history: { replaceState() {} },
+    Shop: Shop,
+    ShopTracking: { track() {} }
+  };
+  sandbox.window = sandbox;
+  sandbox.JSON = JSON;
+  sandbox.Object = Object;
+  sandbox.Array = Array;
+  sandbox.Error = Error;
+  sandbox.Promise = Promise;
+  sandbox.encodeURIComponent = encodeURIComponent;
+  sandbox.Number = Number;
+  sandbox.String = String;
+  vm.runInNewContext(shopSrc, sandbox, { filename: 'shop.js' });
+  await flush();
+  await flush();
+
+  const barError = known['#kassa-bar-status'];
+  const drawer = known['#korgen'];
+  const go = known['#kassa-go'];
+  function click(el) {
+    (el._listeners.click || []).forEach(function (fn) {
+      fn({ preventDefault() {}, target: el });
+    });
+  }
+
+  click(known['#grid'].children[0]);
+  click(known['#grid'].children[1]);
+  click(known['#grid'].children[2]);
+  assert.equal(known['#kassa-bar'].hidden, false);
+  assert.equal(known['#kassa-more'].hidden, true);
+  assert.equal(drawer.hidden, true);
+  assert.equal(barError.hidden, true);
+  assert.equal(go.textContent, 'Till kassan');
+
+  click(go);
+  await flush();
+  await flush();
+  assert.equal(posts.length, 1);
+  assert.equal(drawer.hidden, true);
+  assert.equal(known['#kassa-more'].hidden, true);
+  assert.equal(barError.hidden, false);
+  assert.equal(barError.textContent, 'Betalningen kunde inte startas. Försök igen om en stund.');
+  assert.equal(known['#kassa-status'].textContent, 'Betalningen kunde inte startas. Försök igen om en stund.');
+  assert.equal(go.textContent, 'Till kassan');
+  assert.equal(loc.href, 'https://djuralfabetet.se/');
+
+  click(known['#grid'].children[3]);
+  assert.equal(barError.hidden, true);
+  assert.equal(barError.textContent, '');
+  assert.equal(drawer.hidden, true);
+
+  nextPost = function () {
+    return Promise.resolve({
+      ok: false,
+      status: 400,
+      json() { return Promise.resolve({ ok: false, code: 'too_few', message: 'Minst 3 bokstäver per beställning.' }); }
+    });
+  };
+  click(go);
+  await flush();
+  await flush();
+  assert.equal(barError.hidden, false);
+  assert.equal(barError.textContent, 'Minst 3 bokstäver per beställning.');
+  assert.equal(go.textContent, 'Till kassan');
+  assert.equal(drawer.hidden, true);
+
+  let release;
+  nextPost = function () {
+    return new Promise(function (resolve, reject) { release = reject; });
+  };
+  click(go);
+  assert.equal(barError.hidden, true);
+  assert.equal(barError.textContent, '');
+  assert.equal(go.textContent, 'Öppnar kassan…');
+  release(new Error('offline'));
+  await flush();
+  await flush();
+  assert.equal(drawer.hidden, true);
+  assert.equal(known['#kassa-more'].hidden, true);
+  assert.equal(barError.hidden, false);
+  assert.equal(barError.textContent, 'Kassan svarade inte. Försök igen om en stund.');
+  assert.equal(known['#kassa-status'].textContent, 'Kassan svarade inte. Försök igen om en stund.');
+  assert.equal(go.textContent, 'Till kassan');
+  assert.equal(loc.href, 'https://djuralfabetet.se/');
 });
 
 test('thank-you page clears the cart once the checkout session is ok', async function () {
@@ -1486,7 +1795,7 @@ test('consent gates Meta Pixel and the Google Ads purchase conversion', async fu
   assert.equal(shopSrc.includes("trackShop('AddToCart'"), true);
   assert.equal(shopSrc.includes("trackShop('InitiateCheckout'"), true);
   assert.equal(tackSrc.includes("track('Purchase'"), true);
-  assert.equal(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes('Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)'), true);
+  assert.equal(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes('Beställ senast 16/12 för leverans före jul (gäller bokstäver i lager)'), false);
 
   const empty = harness(Tracking, { metaPixelId: '', googleAdsId: '', googleAdsPurchaseLabel: '' });
   empty.tracker.track('ViewContent', { value: 89, currency: 'SEK' });
