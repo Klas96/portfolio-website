@@ -6,7 +6,7 @@
     <atom:link href="https://klasholmgren.se/podcast.xml" rel="self" type="application/rss+xml"/>
     <description>Varje vecka: vilka projekt Klas har jobbat med och vad som är på gång härnäst.</description>
     <language>sv</language>
-    <lastBuildDate>Fri, 18 Dec 2026 12:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 12:00:00 +0000</lastBuildDate>
     <itunes:author>Klas Holmgren</itunes:author>
     <itunes:summary>Varje vecka: vilka projekt Klas har jobbat med och vad som är på gång härnäst.</itunes:summary>
     <itunes:explicit>false</itunes:explicit>
@@ -22,6 +22,16 @@
       <title>Klas Veckologg</title>
       <link>https://klasholmgren.se/podcast.html</link>
     </image>
+    <item>
+      <title>Vecka 52, 25 december 2026</title>
+      <description>Framåtblick inför en öppen nyårsvecka: stäng den redan genomförda pull requesten på portfolio-website, provspela Echoes 0.4.11 på telefonen och läs BIP 360 innan kvantförslagen. Dessutom vals och foxtrot på lördag, Volvos EX60-försening i Torslanda, IMY:s dataintrång och om en bakdörr kan följa med när Bitcoin ska bli kvantsäkert.</description>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate>
+      <guid isPermaLink="true">https://klasholmgren.se/static/podcast/2026-12-25-vecka-52-25-december-2026.mp3</guid>
+      <link>https://klasholmgren.se/static/podcast/2026-12-25-vecka-52-25-december-2026.mp3</link>
+      <enclosure url="https://klasholmgren.se/static/podcast/2026-12-25-vecka-52-25-december-2026.mp3" length="20255599" type="audio/mpeg"/>
+      <itunes:summary>Framåtblick inför en öppen nyårsvecka: stäng den redan genomförda pull requesten på portfolio-website, provspela Echoes 0.4.11 på telefonen och läs BIP 360 innan kvantförslagen. Dessutom vals och foxtrot på lördag, Volvos EX60-försening i Torslanda, IMY:s dataintrång och om en bakdörr kan följa med när Bitcoin ska bli kvantsäkert.</itunes:summary>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>Vecka 51, 18 december 2026</title>
       <description>Ingen kod från mig den här veckan, så genomgången av tehuset gled, mitt i en vanlig Jeppesenvecka. Nästa vecka: byt julraden i Djuralfabetet, spela igenom tehuset en gång, och stäng pull request tjugo. Sen Volvo Cars kassaflöde, SKF:s försäljning av fordonstätningar, och var Riemannhypotesen faktiskt står.</description>
